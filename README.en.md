@@ -67,7 +67,7 @@
 
 ## Download
 
-Grab the latest `SnapNote-Windows-x64-*.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page (currently v1.1), extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64). Local builds are in `dist/`. See the [Changelog](CHANGELOG.md) for what changed in each version.
+Grab the latest `SnapNote-*.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page (currently v1.1), extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64). Local builds are in `dist/`. See the [Changelog](CHANGELOG.md) for what changed in each version.
 
 > An Android version is planned but not yet released.
 
