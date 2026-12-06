@@ -4,7 +4,7 @@
 
 > Turn classroom blackboard photos into editable notes in bulk · Works offline · Windows x64
 
-**SnapNote** is a desktop tool for teachers and students: take photos of blackboard / whiteboard work, import them in bulk, and get automatically recognized, editable notes — math formulas become real KaTeX equations instead of garbled images. AI can fill in content blocked by the lectern or cropped at photo edges and review the transcription error by error, then export everything to Markdown / Word / PDF / plain text with one click.
+**SnapNote** is a desktop tool for teachers and students: take photos of blackboard / whiteboard work, import them in bulk, and get automatically recognized, editable notes. With cloud AI enabled, math formulas are converted to KaTeX equations (instead of garbled images), and AI can fill in content blocked by the lectern or cropped at photo edges, then review the transcription error by error. **The pure offline mode does text recognition only (plain-text output, no formula conversion)**. Results export to Markdown / Word / PDF / plain text with one click.
 
 **All photos and notes stay on your device** (IndexedDB) — nothing is uploaded to a server. Cloud AI is strictly opt-in.
 
@@ -14,11 +14,11 @@
 
 | Scenario | How it helps |
 |---|---|
-| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and get searchable, exportable electronic notes with editable formulas. No more scrolling through your camera roll to review. |
+| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and import. **LaTeX conversion of formulas relies on cloud AI**: common undergraduate notation (∫ integrals, fractions, matrices, piecewise functions, Greek letters) converts well, but dense, complex derivations will contain recognition errors — confirm them with the error-review list and fix visually in the formula editor. |
 | **Secondary-school teachers** | Archive each lesson's board work into library folders; at term's end, batch-export Word handouts / revision sheets. A semester of board work becomes ready-made course material. |
 | **Exam prep / self-study** | Photograph derivations on library blackboards or formula-heavy courseware screens. AI gap-filling recovers intermediate steps hidden by hands, the lectern, or cropped edges. |
 | **Meeting / training whiteboards** | After a brainstorming or sketching session, photos become full-text-searchable text — no more zooming into images to decipher what was written. |
-| **Digitizing handwritten handouts** | Batch-scan derivations from printed handouts and workbooks into an archive. |
+| **Digitizing handwritten handouts** | Batch-scan derivations from printed handouts and workbooks (text-dominant content; the offline mode suffices). |
 
 **Works best** with neat, clearly organized board writing (exactly what classroom teaching produces). **Quality drops** with heavily scrawled personal notes, vertical or mixed layouts, and poorly lit photos. For maximum accuracy, enable cloud AI recognition in Settings.
 
@@ -46,8 +46,8 @@
 - Keyword search and multi-select **save to disk** (batch export in the chosen format).
 
 ### 🔍 Recognition engines
-- **Local offline engine (default)**: PP-OCRv4/v5 (PaddleOCR) with automatic warm-up on launch and a live status indicator; falls back to Tesseract.js when the cloud is unavailable.
-- **Cloud AI (optional)**: Zhipu `glm-4.6v-flash` for re-recognition, gap filling, and error review. Without an API key the entry points are hidden — photos are never uploaded silently.
+- **Local offline engine (default)**: PP-OCRv4/v5 (PaddleOCR) with Tesseract.js fallback, automatic warm-up on launch and a live status indicator. **Text recognition only, plain-text output** — no formula conversion; suitable for text-dominant board work and handouts.
+- **Cloud AI (optional — the source of formula capability)**: Zhipu `glm-4.6v-flash` converts formulas to LaTeX and performs gap filling and error review. It is a lightweight vision model: common undergraduate math notation works well, but **dense, complex derivations will contain recognition errors** — that's why every round presents results as a suggestion list you confirm item by item. Without an API key the entry points are hidden — photos are never uploaded silently.
 
 ### 🎨 Extras
 - Collapsible sidebar (icon-only when collapsed; Ctrl+B toggles, Ctrl+1/2/3 switch pages).
