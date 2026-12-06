@@ -4,7 +4,7 @@
 
 > Turn classroom blackboard photos into editable notes in bulk · Works offline · Windows x64
 
-**SnapNote** is a desktop tool for teachers and students: take photos of blackboard / whiteboard work, import them in bulk, and get automatically recognized, editable notes. With cloud AI enabled, math formulas are converted to KaTeX equations (instead of garbled images), and AI can fill in content blocked by the lectern or cropped at photo edges, then review the transcription error by error. **The pure offline mode does text recognition only (plain-text output, no formula conversion)**. Results export to Markdown / Word / PDF / plain text with one click.
+**SnapNote** is a desktop tool for teachers and students: take photos of blackboard / whiteboard work, import them in bulk, and get automatically recognized, editable notes. With cloud AI enabled, math formulas are converted to KaTeX equations (instead of garbled images), and AI can fill in content blocked by the lectern or cropped at photo edges, then review the transcription error by error. **The pure offline mode does text recognition only (plain-text output, no formula conversion)**. Results export to Markdown / Word / plain-text files; PDF is produced via the print dialog ("Save as PDF", single note only).
 
 **All photos and notes stay on your device** (IndexedDB) — nothing is uploaded to a server. Cloud AI is strictly opt-in.
 
@@ -14,11 +14,11 @@
 
 | Scenario | How it helps |
 |---|---|
-| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and import. **LaTeX conversion of formulas relies on cloud AI**: common undergraduate notation (∫ integrals, fractions, matrices, piecewise functions, Greek letters) converts well, but dense, complex derivations will contain recognition errors — confirm them with the error-review list and fix visually in the formula editor. |
+| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and import. **LaTeX conversion of formulas relies on cloud AI**: common undergraduate notation (∫ integrals, fractions, matrices, piecewise functions, Greek letters) mostly converts correctly, but every full-page derivation will contain some recognition errors — confirm them with the error-review list and fix visually in the formula editor. |
 | **Secondary-school teachers** | Archive each lesson's board work into library folders; at term's end, batch-export Word handouts / revision sheets. A semester of board work becomes ready-made course material. |
-| **Exam prep / self-study** | Photograph derivations on library blackboards or formula-heavy courseware screens. AI gap-filling recovers intermediate steps hidden by hands, the lectern, or cropped edges. |
+| **Exam prep / self-study** | Photograph derivations on library blackboards or formula-heavy courseware screens. AI infers and suggests steps hidden by hands, the lectern, or cropped edges (**guesses may be wrong — confirm item by item**; it does not recover the actual board). |
 | **Meeting / training whiteboards** | After a brainstorming or sketching session, photos become full-text-searchable text — no more zooming into images to decipher what was written. |
-| **Digitizing handwritten handouts** | Batch-scan derivations from printed handouts and workbooks (text-dominant content; the offline mode suffices). |
+| **Digitizing handwritten handouts** | Photograph handouts and workbooks. Printed / regular text works fine offline; **the local engine struggles with handwriting — enable cloud AI**. |
 
 **Works best** with neat, clearly organized board writing (exactly what classroom teaching produces). **Quality drops** with heavily scrawled personal notes, vertical or mixed layouts, and poorly lit photos. For maximum accuracy, enable cloud AI recognition in Settings.
 
@@ -33,17 +33,17 @@
 2. **Convert to text**: one click on "Start conversion" runs *text recognition → AI gap filling → AI error review* in sequence. Gap-filling and error review each produce a suggestion list; nothing is written into the note until you check and confirm each item.
    - Step 2 also has three parallel buttons: **Re-recognize** (run the cloud model again), **Fill gaps**, and **Review errors** — each can be re-run independently at any time.
    - Automatic refinement can be turned off in Settings.
-3. **Export**: choose Markdown / Word / PDF / plain text, pick a library folder, and export to a local directory (a `SnapNote Export-YYYYMMDD-HHMM` folder is created automatically).
+3. **Export**: choose Markdown / Word / plain text, pick a library folder, and export to a local directory (a `SnapNote Export-YYYYMMDD-HHMM` folder is created automatically). Choosing PDF opens the print dialog — "Save as PDF", single note only.
 
 ### 🧮 Visual formula editing (tap to edit)
-- Converted formulas are shown fully rendered — **tap a position in the formula to edit it**, no LaTeX knowledge required.
+- Converted formulas are shown fully rendered — tap a position in the formula to edit it, no LaTeX knowledge required. Known limitation: **the caret cannot enter the numerator/denominator of an existing fraction**; edit fractions by inserting a new one or switching to source mode.
 - A 161-symbol palette organized into groups: trig / inverse trig / hyperbolic / exponential & logarithmic / limits & extrema, integrals & derivatives, Greek letters, set relations, and structural templates (matrices, piecewise, etc.), with a clean, uniform key layout.
 - Common OCR artifacts (broken `$$` delimiters, cross-line formulas) are fixed automatically; a syntax error highlights the whole row and explains what's wrong — without dumping source code at you.
 - Power users can toggle LaTeX source editing with one click.
 
 ### 🗂 Library
 - Organize past notes into **folders**: create / rename / move; double-click a card to jump straight back into editing.
-- Keyword search and multi-select **save to disk** (batch export in the chosen format).
+- Keyword search and multi-select **save to disk** (batch export in the chosen format; PDF cannot be batch-exported).
 
 ### 🔍 Recognition engines
 - **Local offline engine (default)**: PP-OCRv4/v5 (PaddleOCR) with Tesseract.js fallback, automatic warm-up on launch and a live status indicator. **Text recognition only, plain-text output** — no formula conversion; suitable for text-dominant board work and handouts.
