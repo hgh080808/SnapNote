@@ -1,0 +1,15 @@
+{
+  "name": "snapnote",
+  "version": "1.0.0",
+  "description": "简记 SnapNote - 课堂板书批量转笔记，离线可用，兼容 Windows 与 Android",
+  "main": "electron-main.js",
+  "author": "SnapNote",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  },
+  "allowScripts": {
+    "electron@28.3.3": true
+  }
+}
