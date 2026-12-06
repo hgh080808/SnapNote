@@ -1,4 +1,4 @@
-# 简记 SnapNote
+# 简记 SnapNote（暂定名）
 
 **简体中文** ｜ [**English**](README.en.md)
 
