@@ -1,7 +1,7 @@
 /* Service Worker - 离线缓存 */
-const CACHE = 'snapnote-v28';
+const CACHE = 'snapnote-v30';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './cloud-ocr.js', './manifest.webmanifest',
+  './', './index.html', './styles.css', './app.js', './cloud-ocr.js', './i18n.js', './manifest.webmanifest',
   './vendor/katex/katex.min.js',
   './vendor/katex/katex.min.css',
   './vendor/katex/fonts/KaTeX_AMS-Regular.woff2',

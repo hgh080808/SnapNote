@@ -1820,9 +1820,17 @@ const MATH_PALETTE = [
     ['\\Leftarrow', '⇐'], ['\\Leftrightarrow', '⇔'], ['\\to', '→'], ['\\mapsto', '↦']
   ]},
   { g: '结构', items: [
+    { h: '分段与对齐' },
     ['\\begin{cases} & \\\\ & \\end{cases}', '分段函数'],
-    ['\\begin{pmatrix} & \\\\ & \\end{pmatrix}', '矩阵'],
     ['\\begin{aligned} & \\\\ & \\end{aligned}', '对齐'],
+    { h: '矩阵与行列式' },
+    ['\\begin{pmatrix} & \\\\ & \\end{pmatrix}', '矩阵'],
+    ['\\begin{vmatrix} & \\\\ & \\end{vmatrix}', '行列式'],
+    ['\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}', '2×2 行列式'],
+    ['\\begin{vmatrix} a & b & c \\\\ d & e & f \\\\ g & h & i \\end{vmatrix}', '3×3 行列式'],
+    ['\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}', '方括号矩阵'],
+    ['\\begin{array}{cc} x & y \\\\ 1 & 2 \\end{array}', '表格'],
+    { h: '其他结构' },
     ['\\binom{}{}', '组合数'],
     ['\\overline{}', '上划线'], ['\\underline{}', '下划线'], ['\\vec{}', '向量'], ['\\overrightarrow{AB}', '方向向量'],
     ['\\hat{}', '帽子'], ['\\dot{}', '一阶导'], ['\\ddot{}', '二阶导'], ['\\bar{}', '平均'],
@@ -3943,7 +3951,7 @@ async function init() {
   }
 }
 // 调试入口：方便在控制台/自动化脚本里直接调用内部逻辑（不影响正常使用）
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 window.addEventListener('error', ev => {
   console.error('[脚本错误]', ev.message, (ev.filename || '') + ':' + ev.lineno);
 });
