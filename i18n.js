@@ -46,8 +46,8 @@
     '审校计算、文字与识别上的错误，逐条给出「原 → 改」，你勾选后才写进笔记。': 'Check calculation, wording and OCR errors; each item shows “before → after” and is applied only if you check it.',
     '开始检查': 'Start review',
     '还没有转换结果。点上面的「开始转换」把照片变成可编辑的文字。': 'No results yet. Click “Start conversion” above to turn photos into editable text.',
-    '转换完成后，点公式可以直接改；文字可以直接编辑。': 'After conversion, click a formula to edit it; text is directly editable.',
-    '点公式可以直接改；文字可以直接编辑。改完记得「下一步」导出。': 'Click a formula to edit it; text is directly editable. Click “Next” to export when done.',
+    '转换完成后，文字点一下就能改；公式点行尾的小图标改。': 'After conversion, click text to type; click the small icon at the end of a formula to edit it.',
+    '文字点一下就能改；公式点行尾的小图标改。改完记得「下一步」导出。': 'Click text to type; click the small icon at the end of a formula to edit it. Click “Next” to export when done.',
     '导出这一份笔记': 'Export this note',
     '选好格式和它在资料库里的位置，点「导出并保存」。': 'Pick a format and a library folder, then click “Export & save”.',
     '文件格式': 'File format', '纯文本': 'Plain text', '保存到资料库': 'Save to library',
@@ -74,7 +74,7 @@
     '保留原图与识别结果对照': 'Keep original photo side by side with results',
     '数学公式': 'Math formulas',
     '自动识别公式并排版显示': 'Detect formulas and typeset them automatically',
-    '自动检测板书中的公式行，转成 LaTeX 并排版。点击公式可改文字或直接输入 LaTeX；导出 Markdown / Word / PDF 时公式会保留。': 'Detects formula lines on the board, converts them to LaTeX and typesets them. Click a formula to edit visually or enter LaTeX directly; formulas are kept when exporting to Markdown / Word / PDF.',
+    '自动检测板书中的公式行，转成 LaTeX 并排版。文字点一下就能用键盘改，公式点行尾的小图标打开公式面板；导出 Markdown / Word / PDF 时公式会保留。': 'Detects formula lines on the board, converts them to LaTeX and typesets them. Click text to type with the keyboard; click the small icon at the end of a formula to open the formula panel. Formulas are kept when exporting to Markdown / Word / PDF.',
     '云端 AI 识别（可选 · 推荐手写板书使用）': 'Cloud AI recognition (optional · recommended for handwriting)',
     '连笔手写、潦草板书这类极端情况，本地引擎仍有上限。开启后用': 'The local engine has limits with cursive handwriting and very messy boards. When enabled, a',
     '视觉大模型': 'vision model',
@@ -107,6 +107,7 @@
     '简体中文': '简体中文', 'English': 'English',
     '切换后整个界面立即变为所选语言，偏好保存在本机。': 'The whole interface switches immediately; the preference is saved on this device.',
     '编辑公式': 'Edit formula', '在公式上点位置即可修改，不用看源码': 'Click a spot in the formula to edit it — no LaTeX source needed',
+    '这条公式没能解析，点这里可以改源码': 'This formula could not be parsed — click here to edit its source',
     '原图对照': 'Original photo', '看清哪个符号不对，直接在左边公式上点它': 'See which symbol is wrong, then click it in the formula on the left',
     '显示 LaTeX 源码': 'Show LaTeX source',
     '点公式里的位置就能改 · 符号面板点一下就插到光标处': 'Click a spot in the formula to edit · click a symbol to insert at the caret',
@@ -146,6 +147,7 @@
     '清空': 'Clear', '返回': 'Back', '继续': 'Continue',
     '常用': 'Common', '函数': 'Functions', '积分求导': 'Integrals & derivatives',
     '希腊字母': 'Greek letters', '关系集合': 'Relations & sets', '结构': 'Structures',
+    '电子电路': 'Electronics', '模拟电路': 'Analog circuits', '数字电路': 'Digital circuits',
     '三角': 'Trigonometry', '反三角': 'Inverse trig', '双曲': 'Hyperbolic',
     '指数与对数': 'Exponential & log', '极限与最值': 'Limits & extrema',
     '小写': 'Lower case', '大写': 'Upper case',
@@ -166,7 +168,21 @@
     '极限∞': 'Limit at ∞', '导数': 'Derivative', '偏导': 'Partial derivative',
     '无穷': 'Infinity', '微分': 'Differential', '等式': 'Equation',
     '方程组': 'System', '概率': 'Probability', '统计': 'Statistics', '线性': 'Linear',
-    '三角函数': 'Trig functions', '实际意义': 'Real-world meaning'
+    '电压增益 Aᵥ': 'Voltage gain Av', '增益 Vo/Vi': 'Gain Vo/Vi', '传递函数': 'Transfer function',
+    'V_BE': 'V_BE', 'V_CC': 'V_CC', 'I_C': 'I_C', '跨导 gm': 'Transconductance gm',
+    '输入电阻': 'Input resistance', '反馈电阻': 'Feedback resistance',
+    '容抗': 'Capacitive reactance', '感抗': 'Inductive reactance',
+    '分贝 20lg': 'Decibels 20lg', '相位角': 'Phase angle',
+    '与 ∧': 'AND ∧', '或 ∨': 'OR ∨', '非 ¬': 'NOT ¬',
+    '异或 ⊕': 'XOR ⊕', '同或 ⊙': 'XNOR ⊙',
+    '与非 ↑': 'NAND ↑', '或非 ↓': 'NOR ↓', '变量取反': 'Complement',
+    '与非式': 'NAND expression', '真值表': 'Truth table', '卡诺图': 'Karnaugh map',
+    '状态转移': 'State transition',
+    '三角函数': 'Trig functions', '实际意义': 'Real-world meaning',
+    '电路图': 'Circuit diagram', '移除这张图': 'Remove image',
+    '＋ 插入电路图': '+ Insert circuit diagram',
+    '从图片文件插入电路图 / 波形图': 'Insert a circuit / waveform diagram from an image file',
+    '插图已移除': 'Image removed', '电路图已插入这一页': 'Diagram inserted on this page'
   };
 
   // 带数字的动态文案：数字统一占位为 \u0001，翻译后按原顺序填回
@@ -195,8 +211,8 @@
     '第 \u0001 页 ·': 'Page \u0001 ·',
     '\u0001 张 · \u0001-\u0001-\u0001 · 已转换': '\u0001 photo(s) · \u0001-\u0001-\u0001 · converted',
     '\u0001 张 · \u0001-\u0001 · 已转换': '\u0001 photo(s) · \u0001-\u0001 · converted',
-    '\u0001 页 · \u0001-\u0001-\u0001 · 文本可直接编辑，公式点击可改': '\u0001 page(s) · \u0001-\u0001-\u0001 · text is editable, click formulas to change',
-    '\u0001 页 · \u0001-\u0001 · 文本可直接编辑，公式点击可改': '\u0001 page(s) · \u0001-\u0001 · text is editable, click formulas to change',
+    '\u0001 页 · \u0001-\u0001-\u0001 · 文字可直接编辑，公式点行尾图标改': '\u0001 page(s) · \u0001-\u0001-\u0001 · text is editable, click the icon at the end of a formula to edit it',
+    '\u0001 页 · \u0001-\u0001 · 文字可直接编辑，公式点行尾图标改': '\u0001 page(s) · \u0001-\u0001 · text is editable, click the icon at the end of a formula to edit it',
     '第 \u0001 个字符附近写坏了': 'Syntax error near character \u0001',
     '还有 \u0001 处没能应用': '\u0001 item(s) could not be applied',
     '还有 \u0001 处没找到': '\u0001 item(s) not found',
@@ -216,7 +232,10 @@
 
   // 笔记正文 / 公式 / 输入控件一律跳过
   function skip(el) {
-    return !el || !el.closest || !!el.closest('[contenteditable="true"],textarea,input,#notePages .text-line,#notePages .math-line,#expName,#noteTitle,.katex,script,style,svg,.no-i18n,#optLanguage');
+    if (!el || !el.closest) return true;
+    // 公式行尾的编辑图标要跟着界面语言翻译 title/aria-label，单独放行
+    if (el.matches && el.matches('[data-math-edit]')) return false;
+    return !!el.closest('[contenteditable="true"],textarea,input,#notePages .text-line,#notePages .math-line,#notePages .img-line,#notePages .ck-line,#ckOverlay,#expName,#noteTitle,.katex,script,style,svg,.no-i18n,#optLanguage');
   }
   function translateNode(n) {
     if (!n || n.nodeType !== 3 || !n.nodeValue.trim()) return;

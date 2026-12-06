@@ -519,9 +519,15 @@ async function recognizeViaRegions(src, opts) {
     if (state.cancelled) throw new Error('cancelled');
     note(`识别第 ${i + 1}/${n} 区…`);
     const r = pl.regions[i];
-    let part = '';
+    let part = '', figData = null;
     try {
       const cv = Layout.crop(work, r, 1600);
+      if (r.type === 'figure') {
+        // 图形区：直接把裁剪出来的原图收进笔记。LaTeX 画不了电路图 / 逻辑门 / 波形，
+        // 与其让模型编一段失真描述，不如把照片里那一块原样放进去。质量压到 0.78，
+        // 一张图几十 KB，不会把 IndexedDB 里的笔记撑爆。
+        figData = cv.toDataURL('image/jpeg', 0.78);
+      }
       part = await CloudOCR.recognizeRegion(cv.toDataURL('image/jpeg', 0.94), {
         i: i + 1, n, type: r.type
       });
@@ -529,7 +535,10 @@ async function recognizeViaRegions(src, opts) {
       lastErr = e;
       console.warn('[分区识别] 第 ' + (i + 1) + ' 区失败', e);
     }
-    if (part && part.trim()) parts.push(part.trim());
+    // 模型习惯把图形区写成「[电路图]」占位；图片本身已经进笔记，别再重复一行占位文字
+    const txt = String(part || '').replace(/^\s*\[(?:电路图|波形图|逻辑图|插图|图|figure|diagram)\]\s*$/i, '').trim();
+    if (txt) parts.push(txt);
+    if (figData) parts.push(imgMarker('电路图', figData));
   }
   if (!parts.length) {
     if (lastErr) throw lastErr;
@@ -990,14 +999,64 @@ function latexToHtml(latex, display) {
   } catch (e) { return null; }
 }
 
+// 公式行：正文里点公式只是选中文字，改公式要点行尾的图标。
+// 图标是空按钮（图形用 CSS 画），不会污染 innerText，复制整行文字时不会带出 "✎"。
+function mathEditIcon(raw) {
+  const t = raw ? '这条公式没能解析，点这里可以改源码' : '编辑公式';
+  return `<button type="button" class="math-edit-btn" data-math-edit="1" title="${t}" aria-label="${t}"></button>`;
+}
+function mathLineWrap(bodyHtml, attrs, cls, raw) {
+  return `<div class="${cls}" ${attrs}><div class="math-line-body">${bodyHtml}</div>${mathEditIcon(raw)}</div>`;
+}
 // 公式行渲染：能解析就渲染，解析不了就原样显示源码（不再出现整片红字）
 // flow=true 表示这是一段多行推导中的一行：左对齐，读起来才像"顺着往下推"。
 function mathLineHtml(latex, display, from, to, flow) {
   const html = latexToHtml(latex, display);
-  const attrs = `data-line="${from}" data-to="${to}" title="点击编辑公式"`;
+  const attrs = `data-line="${from}" data-to="${to}"`;
   const cls = 'math-line' + (flow ? ' flow' : '');
-  if (html) return `<div class="${cls}" ${attrs}>${html}</div>`;
-  return `<div class="math-line raw" ${attrs} title="这条公式没能解析，点一下可以直接改源码">${escapeHtml(latex)}</div>`;
+  if (html) return mathLineWrap(html, attrs, cls, false);
+  return mathLineWrap(escapeHtml(latex), attrs, cls + ' raw', true);
+}
+
+/* ---------- 插图行：电路图 / 逻辑门图 / 波形图 ----------
+   KaTeX 画不了电路，所以分区识别出的 figure 区域直接裁剪成图片-inline 存进笔记文本。
+   用 Markdown 图片语法存一行：![电路图](data:image/jpeg;base64,...)
+   好处是 noteToMd / Word / PDF 三处都能照原样带走，不需要给笔记结构加字段。
+   图片行不进 contenteditable——不然一大串 base64 会露在正文里。 */
+const IMG_LINE_RE = /^!\[([^\]]*)\]\((data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)\)$/;
+function imgLineInfo(line) {
+  const m = IMG_LINE_RE.exec(String(line == null ? '' : line).trim());
+  return m ? { label: m[1], url: m[2] } : null;
+}
+function imgMarker(label, url) {
+  return `![${String(label || '电路图').replace(/[\]\r\n]/g, '')}](${url})`;
+}
+// AI 精修时别把 base64 发给模型：烧 token 还容易让模型把图片行当成乱码改掉。
+function stripImgLines(text) {
+  return String(text == null ? '' : text).split('\n').filter(l => !imgLineInfo(l) && !Circuit.markerNet(l)).join('\n');
+}
+function imgLabel(label) {
+  const t = (window.I18N && I18N.lookup) ? I18N.lookup(label) : null;
+  return t || label;
+}
+function imgLineHtml(info, from) {
+  const label = escapeHtml(imgLabel(info.label));
+  const tip = escapeHtml((window.I18N && I18N.lookup) ? (I18N.lookup('移除这张图') || '移除这张图') : '移除这张图');
+  return `<div class="img-line" data-line="${from}" data-to="${from}">` +
+    `<div class="img-line-top"><span class="img-line-label">${label}</span>` +
+    `<button type="button" class="img-del" data-img-del="1" title="${tip}" aria-label="${tip}">×</button></div>` +
+    `<img class="img-line-pic" src="${info.url}" alt="${label}" loading="lazy"></div>`;
+}
+
+/* ---------- 电路图行 ---------- */
+function circuitLineHtml(net, from) {
+  const tip = escapeHtml((window.I18N && I18N.lookup) ? (I18N.lookup('编辑电路图') || '编辑电路图') : '编辑电路图');
+  const del = escapeHtml((window.I18N && I18N.lookup) ? (I18N.lookup('移除这张图') || '移除这张图') : '移除这张图');
+  return `<div class="ck-line" data-line="${from}" data-to="${from}">` +
+    `<div class="ck-line-top"><span class="ck-line-label">电路图 · ${net.parts.length} 个元件 / ${net.wires.length} 条连线</span><span>` +
+    `<button type="button" class="img-del" data-ck-edit="1" title="${tip}" aria-label="${tip}">✎</button> ` +
+    `<button type="button" class="img-del" data-img-del="1" title="${del}" aria-label="${del}">×</button></span></div>` +
+    `<div class="ck-line-body">${Circuit.render(net)}</div></div>`;
 }
 
 // 笔记文本 → 文本行 + 公式行 的 HTML
@@ -1025,7 +1084,12 @@ function renderNoteText(text) {
       continue;
     }
     const line = b.text == null ? '' : String(b.text);
-    const editAttrs = `data-line="${b.from}" data-to="${b.from}" title="点击编辑公式"`;
+    const editAttrs = `data-line="${b.from}" data-to="${b.from}"`;
+    // 插图 / 电路图行优先：整行是一串编码数据，交给 contenteditable 会露出一屏 base64
+    const im = imgLineInfo(line);
+    if (im) { out.push(imgLineHtml(im, b.from)); continue; }
+    const ckn = Circuit.markerNet(line);
+    if (ckn) { out.push(circuitLineHtml(ckn, b.from)); continue; }
     if (state.mathEnabled) {
       // "13题：$$...$$" 这种"文字 + 公式"挤在一行的（老数据），整行当一条公式渲染，
       // 文字塞进 \text{}，编辑时仍按原始整行给用户改，不会只改掉半行。
@@ -1035,7 +1099,7 @@ function renderNoteText(text) {
           const pre = m[1].trim(), post = m[3].trim();
           const tex = (pre ? '\\text{' + texText(pre) + '}\\;' : '') + m[2] + (post ? '\\;\\text{' + texText(post) + '}' : '');
           const html = latexToHtml(tex, true);
-          if (html) { out.push(`<div class="math-line" ${editAttrs}>${html}</div>`); continue; }
+          if (html) { out.push(mathLineWrap(html, editAttrs, 'math-line', false)); continue; }
         }
       }
       // 句子里夹 $...$：合成一条 LaTeX 渲染；合不出来就按纯文本走，别丢字
@@ -1043,18 +1107,18 @@ function renderNoteText(text) {
         const tex = inlineToLatex(line);
         const html = tex ? latexToHtml(tex, false) : null;
         // data-inline：告诉编辑器这是"文字+公式"的行，改的时候只动公式那一段
-        if (html) { out.push(`<div class="math-line" data-inline="1" ${editAttrs}>${html}</div>`); continue; }
+        if (html) { out.push(mathLineWrap(html, editAttrs + ' data-inline="1"', 'math-line', false)); continue; }
       }
       if (isMathLine(line)) {
         const html = latexToHtml(mathToLatex(line), false);
-        if (html) { out.push(`<div class="math-line" ${editAttrs}>${html}</div>`); continue; }
+        if (html) { out.push(mathLineWrap(html, editAttrs, 'math-line', false)); continue; }
       }
       // 最后一道网：这一行还带着 LaTeX 命令，说明前面几条路都因为定界符残缺没走通。
       // 把两头的 $ 削掉再试一次——宁可少一层包裹，也绝不让 \int_a^b 这种源码出现在正文里。
       if (/\\[a-zA-Z]{2,}/.test(line)) {
         const bare = trimMathDelims(line);
         const html = bare ? (latexToHtml(bare, false) || latexToHtml(mathToLatex(bare), false)) : null;
-        if (html) { out.push(`<div class="math-line" ${editAttrs}>${html}</div>`); continue; }
+        if (html) { out.push(mathLineWrap(html, editAttrs, 'math-line', false)); continue; }
       }
     }
     out.push(`<div class="text-line" data-line="${b.from}" contenteditable="true" spellcheck="false">${escapeHtml(line) || '&nbsp;'}</div>`);
@@ -1582,7 +1646,7 @@ function firstTitle(pages) {
 // 页标题取"第一条像标题的中文行"：以前取第一行，一旦第一行是 $$ 公式，
 // 页头就变成 "$$\int_a^b..."，导出文件名也跟着难看。
 function titleFromText(text, idx) {
-  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(l => l && !imgLineInfo(l));
   const hit = lines.find(l =>
     /[\u4e00-\u9fa5]/.test(l) && l.indexOf('$$') < 0 && l.length >= 3 && l.length <= 40
   );
@@ -1694,8 +1758,8 @@ function renderNotes() {
   if ($('convertBtn')) $('convertBtn').classList.toggle('hidden', has);
   if ($('reconvertBtn')) $('reconvertBtn').classList.toggle('hidden', !has);
   if ($('convHint')) $('convHint').textContent = has
-    ? '点公式可以直接改；文字可以直接编辑。改完记得「下一步」导出。'
-    : '转换完成后，点公式可以直接改；文字可以直接编辑。';
+    ? '文字点一下就能改；公式点行尾的小图标改。改完记得「下一步」导出。'
+    : '转换完成后，文字点一下就能改；公式点行尾的小图标改。';
   // 转换前就告诉用户「点开始转换后还会接着做两步 AI」，别等进度条弹出来才猜到
   const tipEl = $('autoRefineTip');
   if (tipEl) {
@@ -1724,7 +1788,7 @@ function renderNotes() {
   }
   state.currentNoteId = note.id;
   $('noteTitle').value = note.title;
-  $('noteMeta').textContent = `${note.pages.length} 页 · ${note.time} · 文本可直接编辑，公式点击可改`;
+  $('noteMeta').textContent = `${note.pages.length} 页 · ${note.time} · 文字可直接编辑，公式点行尾图标改`;
   const b = activeBatch();
   if ($('convBatch')) $('convBatch').textContent = (b ? b.name : '笔记') + ' · 已转换 ' + note.pages.length + ' 页';
   $('notePages').innerHTML = note.pages.map((p, i) => `
@@ -1741,6 +1805,8 @@ function renderNotes() {
           <div class="np-actions">
             <button data-copy="${i}">复制文本</button>
             <button data-view="${i}">查看原图</button>
+            <button data-insck="${i}" title="打开电路图编辑器，画一张新的">＋ 画电路图</button>
+            <button data-insimg="${i}" title="从图片文件插入波形图 / 已有电路照片">＋ 插入图片</button>
           </div>
         </div>
       </div>
@@ -1752,6 +1818,168 @@ function noteFromEl(el) {
   const note = currentNote() || state.notes[0];
   return { note, page: note ? note.pages[idx] : null };
 }
+/* ---------- 电路图编辑器 ---------- */
+// 与公式编辑器同构：弹窗改一份临时 net，保存时才写回笔记行。
+// 交互：点元件库放置 / 拖元件移动 / 从引脚圆点拖出连线 / 点元件或连线选中改属性。
+let ckNet = Circuit.newNet();
+let ckCtx = null;          // { pageIdx, line } —— line=-1 表示新增一行
+let ckSel = '';            // 选中的元件或连线 id
+let ckHist = [], ckFuture = [];
+let ckDrag = null;         // { id, dx, dy }
+let ckLink = null;         // { part, pin, x, y }
+
+function ckSnapshot() { return JSON.stringify(Circuit.normalize(ckNet)); }
+function ckPush() {
+  ckHist.push(ckSnapshot());
+  if (ckHist.length > 60) ckHist.shift();
+  ckFuture.length = 0;
+  ckButtons();
+}
+function ckRestore(s) {
+  ckNet = Circuit.normalize(JSON.parse(s));
+  if (ckSel && !Circuit.partById(ckNet, ckSel) && !ckNet.wires.some(w => w.id === ckSel)) ckSel = '';
+  ckDraw();
+}
+function ckUndo() {
+  if (!ckHist.length) return;
+  ckFuture.push(ckSnapshot());
+  ckRestore(ckHist.pop());
+  ckButtons();
+}
+function ckRedo() {
+  if (!ckFuture.length) return;
+  ckHist.push(ckSnapshot());
+  ckRestore(ckFuture.pop());
+  ckButtons();
+}
+function ckButtons() {
+  const u = $('ckUndo'), r = $('ckRedo');
+  if (u) u.disabled = !ckHist.length;
+  if (r) r.disabled = !ckFuture.length;
+}
+
+function ckPalette() {
+  const box = $('ckPalette');
+  if (!box) return;
+  const en = !!(window.I18N && I18N.getLang && I18N.getLang() === 'en');
+  box.innerHTML = Circuit.CATS.map(cat => {
+    const keys = Object.keys(Circuit.PARTS).filter(k => Circuit.PARTS[k].cat === cat.id);
+    return `<div class="ck-group"><h5>${escapeHtml(cat[en ? 'en' : 'zh'])}</h5><div class="ck-parts">` +
+      keys.map(k => {
+        const d = Circuit.PARTS[k];
+        const preview = `<svg viewBox="-50 -50 100 100" preserveAspectRatio="xMidYMid meet">${d.draw('currentColor', {})}</svg>`;
+        return `<button type="button" class="ck-part-key" data-ck-add="${k}" title="${escapeHtml(d.zh)}">${preview}<span>${escapeHtml(d[en ? 'en' : 'zh'])}</span></button>`;
+      }).join('') + '</div></div>';
+  }).join('');
+}
+
+function ckDraw() {
+  const cv = $('ckCanvas');
+  if (!cv) return;
+  cv.innerHTML = Circuit.render(ckNet, { editor: true, selected: ckSel });
+  const svg = cv.querySelector('svg');
+  if (ckLink) svg.classList.add('linking');
+  if (ckLink) {
+    // 拖线过程中的橡皮筋
+    const from = Circuit.pinPos(Circuit.partById(ckNet, ckLink.part), ckLink.pin);
+    if (from) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', Circuit.wirePath(from, { x: ckLink.x, y: ckLink.y }));
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', '#2f8a63');
+      p.setAttribute('stroke-width', '2');
+      p.setAttribute('stroke-dasharray', '5 4');
+      p.setAttribute('data-ck-rubber', '1');
+      svg.appendChild(p);
+    }
+  }
+  ckProps();
+}
+
+function ckProps() {
+  const box = $('ckProps');
+  if (!box) return;
+  const en = !!(window.I18N && I18N.getLang && I18N.getLang() === 'en');
+  const p = Circuit.partById(ckNet, ckSel);
+  if (p) {
+    const d = Circuit.PARTS[p.type];
+    box.innerHTML = `<div class="ck-lib-title">${escapeHtml(en ? 'Selected part' : '选中的元件')}</div>` +
+      `<div style="font-size:12px;margin-bottom:10px;color:var(--ink3)">${escapeHtml(d.zh)} / ${escapeHtml(d.en)}</div>` +
+      `<div class="ck-field"><label>${escapeHtml(en ? 'Reference' : '编号')}</label><input id="ckPLabel" value="${escapeHtml(p.label)}" placeholder="R1"></div>` +
+      `<div class="ck-field"><label>${escapeHtml(en ? 'Value' : '参数')}</label><input id="ckPValue" value="${escapeHtml(p.value)}" placeholder="10kΩ"></div>` +
+      `<div class="ck-prop-btns">` +
+      `<button type="button" data-ck-rot="-90">↺ ${escapeHtml(en ? 'Rotate' : '左转')}</button>` +
+      `<button type="button" data-ck-rot="90">↻ ${escapeHtml(en ? 'Rotate' : '右转')}</button>` +
+      `<button type="button" class="danger" data-ck-delpart="1">${escapeHtml(en ? 'Delete' : '删除')}</button></div>`;
+    return;
+  }
+  const w = ckNet.wires.find(x => x.id === ckSel);
+  if (w) {
+    box.innerHTML = `<div class="ck-lib-title">${escapeHtml(en ? 'Selected wire' : '选中的连线')}</div>` +
+      `<div class="ck-props ck-empty">${escapeHtml(en ? 'Wire connects two pins.' : '这条线连接两个引脚。')}</div>` +
+      `<div class="ck-prop-btns"><button type="button" class="danger" data-ck-delwire="1">${escapeHtml(en ? 'Delete wire' : '删除连线')}</button></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="ck-lib-title">${escapeHtml(en ? 'Properties' : '属性')}</div>` +
+    `<div class="ck-empty">${escapeHtml(en ? 'Click a part or wire on the canvas to edit it.' : '点画布上的元件或连线，在这里改编号、参数和旋转。')}<br><br>` +
+    escapeHtml(en ? 'Drag from a pin dot to another pin to connect.' : '从元件的圆点拖到另一个圆点即可连线。') + '</div>';
+}
+
+function openCircuitEditor(line, pageIdx, net) {
+  ckCtx = { line: typeof line === 'number' ? line : -1, page: pageIdx == null ? 0 : pageIdx };
+  ckNet = net ? Circuit.normalize(net) : Circuit.newNet();
+  ckSel = '';
+  ckHist = []; ckFuture = [];
+  ckPalette();
+  ckDraw();
+  ckButtons();
+  $('ckOverlay').classList.remove('hidden');
+}
+
+function closeCircuitEditor() {
+  $('ckOverlay').classList.add('hidden');
+  ckLink = null; ckDrag = null;
+}
+
+// 画布坐标：客户端坐标 → SVG viewBox 坐标
+function ckPoint(e) {
+  const svg = $('ckCanvas') && $('ckCanvas').querySelector('svg');
+  if (!svg || !svg.getScreenCTM) return { x: 0, y: 0 };
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  try {
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: Math.max(0, Math.min(Circuit.VB_W, q.x)), y: Math.max(0, Math.min(Circuit.VB_H, q.y)) };
+  } catch (err) { return { x: 0, y: 0 }; }
+}
+
+function ckAddPart(type) {
+  if (!Circuit.PARTS[type]) return;
+  ckPush();
+  const n = ckNet.parts.length;
+  const x = 150 + (n % 6) * 116;
+  const y = 130 + Math.floor(n / 6) % 4 * 112;
+  const p = Circuit.addPart(ckNet, type, x, y);
+  ckSel = p ? p.id : '';
+  ckDraw();
+}
+
+function ckApply() {
+  const ctx = ckCtx;
+  const note = currentNote();
+  if (!ctx || !note || !note.pages[ctx.page]) { toast('笔记还没准备好'); return; }
+  const page = note.pages[ctx.page];
+  const lines = page.text.split('\n');
+  const marker = Circuit.marker(ckNet);
+  if (ctx.line >= 0 && ctx.line < lines.length) lines[ctx.line] = marker;
+  else { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push(marker); }
+  page.text = lines.join('\n');
+  saveMeta('notes', state.notes);
+  closeCircuitEditor();
+  renderNotes();
+  toast('电路图已保存到笔记');
+}
+
 /* ---------- 公式编辑器：源码 + 实时预览 + 符号面板 + 原图对照 ---------- */
 // 之前是直接在笔记里改一个 contenteditable 的 LaTeX 源码框：看不见结果、
 // 手打 \frac 靠记忆、输错了只能整块重来。改完才知道对不对，这才是"不方便"的根源。
@@ -1836,6 +2064,24 @@ const MATH_PALETTE = [
     ['\\hat{}', '帽子'], ['\\dot{}', '一阶导'], ['\\ddot{}', '二阶导'], ['\\bar{}', '平均'],
     ['\\underbrace{}_{}', '下方括号'], ['\\overset{}{}', '上方标'],
     ['\\text{}', '文字'], ['\\\\', '换行'], ['\\quad', '空格']
+  ]},
+  { g: '电子电路', items: [
+    { h: '模拟电路' },
+    ['\\Omega', 'Ω'], ['\\omega', 'ω'], ['\\tau', 'τ'], ['\\beta', 'β'],
+    ['A_{v}', '电压增益 Aᵥ'], ['\\frac{V_{o}}{V_{i}}', '增益 Vo/Vi'],
+    ['H(s)=\\frac{V_{o}(s)}{V_{i}(s)}', '传递函数'],
+    ['V_{BE}', 'V_BE'], ['V_{CC}', 'V_CC'], ['I_{C}', 'I_C'],
+    ['g_{m}', '跨导 gm'], ['R_{in}', '输入电阻'], ['R_{f}', '反馈电阻'],
+    ['\\frac{1}{j\\omega C}', '容抗'], ['j\\omega L', '感抗'],
+    ['20\\lg{}', '分贝 20lg'], ['\\mathrm{dB}', 'dB'], ['\\angle{}', '相位角'],
+    { h: '数字电路' },
+    ['\\land', '与 ∧'], ['\\lor', '或 ∨'], ['\\neg{}', '非 ¬'],
+    ['\\oplus', '异或 ⊕'], ['\\odot', '同或 ⊙'],
+    ['\\uparrow', '与非 ↑'], ['\\downarrow', '或非 ↓'],
+    ['\\bar{}', '变量取反'], ['\\overline{A+B}', '与非式'],
+    ['\\begin{array}{c|c} A & B \\\\ 0 & 0 \\\\ 0 & 1 \\end{array}', '真值表'],
+    ['\\begin{array}{cccc} & & & \\\\ & & & \\\\ & & & \\\\ & & & \\end{array}', '卡诺图'],
+    ['A \\xrightarrow{B} C', '状态转移']
   ]}
 ];
 
@@ -2746,9 +2992,12 @@ async function collectAiSuggest(note, mode, hooks) {
     try {
       const src = p.img || p.orig;
       const info = `（第 ${i + 1}/${pages.length} 页）`;
+      // 插图是 base64 一行，发给模型既烧 token 又容易被当成乱码改掉；先摘掉，
+      // 应用建议时按原文片段匹配，行号变化不影响。
+      const aiText = stripImgLines(p.text);
       const r = isGap
-        ? await CloudOCR.fillGaps(src, p.text, { style: style, pageInfo: info })
-        : await CloudOCR.reviewText(src, p.text, { style: style, pageInfo: info });
+        ? await CloudOCR.fillGaps(src, aiText, { style: style, pageInfo: info })
+        : await CloudOCR.reviewText(src, aiText, { style: style, pageInfo: info });
       if (!r.suggestions.length) emptyPages++;
       else r.suggestions.forEach(s => items.push(Object.assign(s, { pageIdx: i, mode: mode })));
     } catch (e) {
@@ -2904,7 +3153,15 @@ function noteTextToMd(text) {
       b.rows.forEach(r => out.push(state.mathEnabled ? '$$' + r + '$$' : r));
       return;
     }
-    out.push(b.text == null ? '' : b.text);
+    const t = b.text == null ? '' : b.text;
+    const ckn = Circuit.markerNet(t);
+    if (ckn) {
+      const svg = Circuit.render(ckn, { color: '#1d2b24' })
+        .replace('<svg ', '<svg width="900" height="560" ');
+      out.push('![电路图](data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) + ')');
+      return;
+    }
+    out.push(t);
   });
   return out.join('\n');
 }
@@ -2917,6 +3174,19 @@ function noteTextToHtml(text) {
         const html = state.mathEnabled ? latexToHtml(r, true) : null;
         out.push(html ? `<div class="math-doc">${html}</div>` : escapeHtml(r));
       });
+      return;
+    }
+    const im = imgLineInfo(b.text);
+    if (im) {
+      out.push(`<div class="doc-img"><img src="${im.url}" alt="${escapeHtml(imgLabel(im.label))}" style="max-width:100%"><p>${escapeHtml(imgLabel(im.label))}</p></div>`);
+      return;
+    }
+    const ckn = Circuit.markerNet(b.text);
+    if (ckn) {
+      const svg = Circuit.render(ckn, { color: '#1d2b24' })
+        .replace('<svg ', '<svg width="900" height="560" ');
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      out.push(`<div class="doc-img"><img src="${url}" alt="电路图" style="max-width:100%"><p>电路图</p></div>`);
       return;
     }
     out.push(escapeHtml(b.text == null ? '' : b.text));
@@ -3551,6 +3821,7 @@ function bindEvents() {
   });
 
   // 笔记交互（事件委托，公式重渲染后依然生效）
+  let insImgPage = -1;
   $('notePages').addEventListener('blur', e => {
     const el = e.target.closest('.text-line');
     if (!el) return;
@@ -3572,10 +3843,51 @@ function bindEvents() {
       setTimeout(() => $('cloudApiKey').focus(), 300);
       return;
     }
-    const math = e.target.closest('.math-line');
-    if (math) { openMathEditor(math); return; }
+    const ckEdit = e.target.closest('[data-ck-edit]');
+    if (ckEdit) {
+      const row = ckEdit.closest('.ck-line');
+      const { page } = noteFromEl(row);
+      if (page) {
+        const line = +row.dataset.line;
+        openCircuitEditor(line, +row.closest('.np-text').dataset.page, Circuit.markerNet(page.text.split('\n')[line]));
+      }
+      return;
+    }
+    const insCk = e.target.closest('[data-insck]');
+    if (insCk) { openCircuitEditor(-1, +insCk.dataset.insck, null); return; }
+    const imgDel = e.target.closest('[data-img-del]');
+    if (imgDel) {
+      const row = imgDel.closest('.img-line, .ck-line');
+      if (!row || !row.closest('.np-text')) return;
+      const { page } = noteFromEl(row);
+      if (!page) return;
+      const lines = page.text.split('\n');
+      lines.splice(+row.dataset.line, 1);
+      page.text = lines.join('\n');
+      saveMeta('notes', state.notes);
+      renderNotes();
+      toast('插图已移除');
+      return;
+    }
+    const imgIns = e.target.closest('[data-insimg]');
+    if (imgIns) {
+      insImgPage = +imgIns.dataset.insimg;
+      $('insertImgFile').value = '';
+      $('insertImgFile').click();
+      return;
+    }
+    // 只有点行尾图标才打开公式面板。点公式本体现在只选中文字，方便照着原图核对、复制。
+    const mathBtn = e.target.closest('[data-math-edit]');
+    if (mathBtn) {
+      const math = mathBtn.closest('.math-line');
+      if (math) openMathEditor(math);
+      return;
+    }
     const zoom = e.target.closest('[data-zoom]');
     if (zoom) { openViewer(zoom.dataset.zoom); return; }
+    // 插图点一下放大看细节（电路图标注很小，卡片里看不清）
+    const pic = e.target.closest('.img-line-pic');
+    if (pic) { openViewer(pic.getAttribute('src')); return; }
     const view = e.target.closest('[data-view]');
     if (view) {
       const { page } = noteFromEl(view);
@@ -3587,6 +3899,29 @@ function bindEvents() {
       const { page } = noteFromEl(copy);
       if (page) navigator.clipboard.writeText(page.text)
         .then(() => toast('已复制')).catch(() => toast('复制失败，请手动选择'));
+    }
+  });
+
+  // 手动插图：自动划区漏掉的电路图 / 波形图，可以从图片文件补进这一页
+  $('insertImgFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const note = currentNote();
+    const page = note && note.pages[insImgPage];
+    if (!page) { toast('请先转换出笔记'); return; }
+    try {
+      let url = await fileToDataUrl(f);
+      url = await compressDataUrl(url, 1600);
+      const lines = page.text.split('\n');
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push(imgMarker('电路图', url));
+      page.text = lines.join('\n');
+      saveMeta('notes', state.notes);
+      renderNotes();
+      toast('电路图已插入这一页');
+    } catch (err) {
+      console.warn('插图失败', err);
+      toast('图片插入失败');
     }
   });
 
@@ -3615,6 +3950,140 @@ function bindEvents() {
   $('cloudRedoBtn').addEventListener('click', redoNote);
   $('gapFillBtn').addEventListener('click', () => runAiSuggest('gap'));
   $('reviewBtn').addEventListener('click', () => runAiSuggest('review'));
+
+  /* ---- 电路图编辑器 ---- */
+  $('ckClose').addEventListener('click', closeCircuitEditor);
+  $('ckCancel').addEventListener('click', closeCircuitEditor);
+  $('ckApply').addEventListener('click', ckApply);
+  $('ckUndo').addEventListener('click', ckUndo);
+  $('ckRedo').addEventListener('click', ckRedo);
+  $('ckClear').addEventListener('click', () => {
+    if (!ckNet.parts.length) return;
+    ckPush(); ckNet = Circuit.newNet(); ckSel = ''; ckDraw();
+  });
+  $('ckPalette').addEventListener('click', e => {
+    const b = e.target.closest('[data-ck-add]');
+    if (b) ckAddPart(b.dataset.ckAdd);
+  });
+  $('ckProps').addEventListener('input', e => {
+    const p = Circuit.partById(ckNet, ckSel);
+    if (!p) return;
+    if (e.target.id === 'ckPLabel') p.label = e.target.value;
+    else if (e.target.id === 'ckPValue') p.value = e.target.value;
+    else return;
+    // 属性输入不进撤销栈（每敲一个字都压栈会把历史冲掉）；面板不重画，免得输入框失焦
+    const row = $('ckCanvas').querySelector(`[data-part="${p.id}"]`);
+    if (row) {
+      let lab = $('ckCanvas').querySelector(`.ck-label[data-for="${p.id}"]`);
+      if (lab) lab.textContent = [p.label, p.value].filter(Boolean).join(' ');
+    }
+  });
+  $('ckProps').addEventListener('click', e => {
+    const p = Circuit.partById(ckNet, ckSel);
+    const rot = e.target.closest('[data-ck-rot]');
+    if (rot && p) {
+      ckPush(); p.rot = (((p.rot || 0) + (+rot.dataset.ckRot)) % 360 + 360) % 360; ckDraw(); return;
+    }
+    if (e.target.closest('[data-ck-delpart]') && p) { ckPush(); Circuit.removePart(ckNet, p.id); ckSel = ''; ckDraw(); return; }
+    if (e.target.closest('[data-ck-delwire]')) {
+      ckPush(); ckNet.wires = ckNet.wires.filter(w => w.id !== ckSel); ckSel = ''; ckDraw(); return;
+    }
+  });
+  // 画布：mousedown 决定是拖元件 / 拉线 / 选中；move 与 up 挂 document，拖出画布也不丢
+  $('ckCanvas').addEventListener('mousedown', e => {
+    const pin = e.target.closest('[data-pin-part]');
+    if (pin) {
+      e.preventDefault();
+      ckPush();
+      ckLink = { part: pin.dataset.pinPart, pin: +pin.dataset.pin, x: 0, y: 0 };
+      const q = ckPoint(e); ckLink.x = q.x; ckLink.y = q.y;
+      ckDraw();
+      const hint = $('ckStageHint');
+      if (hint) hint.innerHTML = '<b>拖到另一个引脚的圆点上放手</b>';
+      return;
+    }
+    const partEl = e.target.closest('[data-part]');
+    if (partEl) {
+      e.preventDefault();
+      const id = partEl.dataset.part;
+      ckSel = id;
+      const p = Circuit.partById(ckNet, id);
+      const q = ckPoint(e);
+      ckDrag = { id, dx: p.x - q.x, dy: p.y - q.y, moved: false };
+      ckPush();
+      ckDraw();
+      return;
+    }
+    const wireEl = e.target.closest('[data-wire]');
+    if (wireEl) { ckSel = wireEl.dataset.wire; ckDraw(); return; }
+    ckSel = ''; ckDraw();
+  });
+  document.addEventListener('mousemove', e => {
+    if (ckDrag) {
+      const p = Circuit.partById(ckNet, ckDrag.id);
+      if (!p) return;
+      const q = ckPoint(e);
+      p.x = Math.round(Math.max(30, Math.min(Circuit.VB_W - 30, q.x + ckDrag.dx)));
+      p.y = Math.round(Math.max(30, Math.min(Circuit.VB_H - 30, q.y + ckDrag.dy)));
+      ckDrag.moved = true;
+      ckDraw();
+    } else if (ckLink) {
+      const q = ckPoint(e); ckLink.x = q.x; ckLink.y = q.y;
+      const cv = $('ckCanvas');
+      const rubber = cv && cv.querySelector('[data-ck-rubber]');
+      if (rubber) {
+        const from = Circuit.pinPos(Circuit.partById(ckNet, ckLink.part), ckLink.pin);
+        if (from) rubber.setAttribute('d', Circuit.wirePath(from, q));
+      }
+    }
+  });
+  document.addEventListener('mouseup', e => {
+    if (ckLink) {
+      // 用落点坐标找最近的引脚，不依赖 e.target——mousedown 时画布重绘过，
+      // 鼠标底下的 DOM 已经换了一张，event.target 可能是被替换掉的旧节点。
+      let pin = e.target && e.target.closest && e.target.closest('[data-pin-part]');
+      if (!pin) {
+        const cv = $('ckCanvas');
+        const q = ckPoint(e);
+        let best = null, bestD = 18;
+        if (cv) cv.querySelectorAll('[data-pin-part]').forEach(el => {
+          const d = Math.hypot(+el.getAttribute('cx') - q.x, +el.getAttribute('cy') - q.y);
+          if (d < bestD) { bestD = d; best = el; }
+        });
+        pin = best;
+      }
+      if (pin) {
+        const to = [pin.dataset.pinPart, +pin.dataset.pin];
+        const w = Circuit.addWire(ckNet, [ckLink.part, ckLink.pin], to);
+        if (w) ckSel = w.id;
+      }
+      ckLink = null;
+      const hint = $('ckStageHint');
+      if (hint) hint.textContent = '点左边元件放上来；从元件边缘的圆点拖到另一个圆点就连线';
+      ckDraw();
+    }
+    if (ckDrag) { ckDrag = null; }
+  });
+  $('ckCanvas').addEventListener('dblclick', e => {
+    const p = e.target.closest('[data-part]');
+    if (p && Circuit.PARTS[Circuit.partById(ckNet, p.dataset.part).type]) {
+      const inp = $('ckPValue'); if (inp) inp.focus();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if ($('ckOverlay').classList.contains('hidden')) return;
+    if (e.key === 'Escape') { closeCircuitEditor(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (!ckSel) return;
+      e.preventDefault();
+      ckPush();
+      if (Circuit.partById(ckNet, ckSel)) Circuit.removePart(ckNet, ckSel);
+      else ckNet.wires = ckNet.wires.filter(w => w.id !== ckSel);
+      ckSel = ''; ckDraw();
+    }
+  });
 
   /* ---- 公式编辑器（可视化：公式本身可点、可打字） ---- */
   $('mathClose').addEventListener('click', closeMathEditor);
@@ -3969,7 +4438,12 @@ window.SnapNote = { version: APP_VERSION, state, cloudUsable, recognizePage, pre
   preloadLocalEngine, updateEngineChip, initLocalEngine,
   renderLibrary, renderLibFolders, createFolder, removeFolder, moveNotesTo, deleteNotes, renameNote,
   libFiltered, notesInFolder, fillExportPanel, doExport, buildNoteFile, noteToMd, noteToTxt, noteToDoc,
-  saveFilesToLocal, askText, pickFolder, convertToNotes, importFiles, folderName, currentNote, anyNote };
+  saveFilesToLocal, askText, pickFolder, convertToNotes, importFiles, folderName, currentNote, anyNote,
+  // 插图行
+  imgLineInfo, imgMarker, stripImgLines, noteTextToMd, noteTextToHtml,
+  // 电路图编辑器
+  openCircuitEditor, closeCircuitEditor, ckAddPart, ckDraw, ckApply, ckUndo, ckRedo,
+  get ckNet() { return ckNet; }, get ckSel() { return ckSel; } };
 console.log('SnapNote v' + APP_VERSION);
 init().catch(e => {
   console.error('[初始化失败]', e);

@@ -137,8 +137,9 @@
           </div>
 
           <div id="notePages"></div>
+          <input type="file" id="insertImgFile" accept="image/*" class="hidden">
           <div class="empty" id="noteEmpty">还没有转换结果。点上面的「开始转换」把照片变成可编辑的文字。</div>
-          <p class="conv-hint" id="convHint">转换完成后，点公式可以直接改；文字可以直接编辑。</p>
+          <p class="conv-hint" id="convHint">转换完成后，文字点一下就能改；公式点行尾的小图标改。</p>
         </section>
 
         <!-- 第 3 步：导出文件 -->
@@ -265,7 +266,7 @@
           <div class="setting-card">
             <h3>数学公式</h3>
             <label class="check"><input type="checkbox" id="optMathEnabled" checked> 自动识别公式并排版显示</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">自动检测板书中的公式行，转成 LaTeX 并排版。点击公式可改文字或直接输入 LaTeX；导出 Markdown / Word / PDF 时公式会保留。</p>
+            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">自动检测板书中的公式行，转成 LaTeX 并排版。文字点一下就能用键盘改，公式点行尾的小图标打开公式面板；导出 Markdown / Word / PDF 时公式会保留。</p>
           </div>
           <div class="setting-card">
             <h3>云端 AI 识别（可选 · 推荐手写板书使用）</h3>
@@ -355,6 +356,40 @@
   </div>
 </div>
 
+<!-- 电路图编辑器 -->
+<div class="overlay hidden" id="ckOverlay">
+  <div class="ck-card">
+    <div class="ck-head">
+      <h3>画电路图</h3>
+      <span class="ck-tip">点元件放到画布 · 拖引脚连线 · 点连线或元件选中后改</span>
+      <button class="mc-x" id="ckClose" title="关闭">×</button>
+    </div>
+    <div class="ck-body">
+      <aside class="ck-lib">
+        <div class="ck-lib-title">元件库</div>
+        <div id="ckPalette"></div>
+      </aside>
+      <div class="ck-stage">
+        <div class="ck-canvas" id="ckCanvas"></div>
+        <div class="ck-stage-hint" id="ckStageHint">点左边元件放上来；从元件边缘的圆点拖到另一个圆点就连线</div>
+      </div>
+      <aside class="ck-prop">
+        <div class="ck-lib-title">属性</div>
+        <div id="ckProps" class="ck-props"></div>
+      </aside>
+    </div>
+    <div class="ck-foot">
+      <span class="ck-hint" id="ckHint">提示：连线从圆点拖出；选中后按 Delete 删除</span>
+      <span class="grow"></span>
+      <button class="link" id="ckUndo">撤销</button>
+      <button class="link" id="ckRedo">重做</button>
+      <button class="link" id="ckClear">清空</button>
+      <button class="btn" id="ckCancel">取消</button>
+      <button class="btn primary" id="ckApply">保存电路图</button>
+    </div>
+  </div>
+</div>
+
 <!-- AI 建议审阅 -->
 <div class="overlay hidden" id="reviewOverlay">
   <div class="review-card">
@@ -420,6 +455,7 @@
 <script src="vendor/katex/katex.min.js"></script>
 <script src="cloud-ocr.js?v=1.1"></script>
 <script src="i18n.js?v=1.1"></script>
+<script src="circuit.js?v=1.1"></script>
 <script src="layout.js?v=1.1"></script>
 <script src="app.js?v=1.1"></script>
 </body>

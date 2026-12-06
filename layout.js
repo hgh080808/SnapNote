@@ -173,8 +173,10 @@ window.Layout = (function () {
         var cx = (b.x + b.w / 2) / W * 1000, cy = (b.y + b.h / 2) / H * 1000;
         if (cx >= r.box[0] - 10 && cx <= r.box[2] + 10 && cy >= r.box[1] - 10 && cy <= r.box[3] + 10) inside.push(b);
       });
-      if (!inside.length) return;                     // 空白区域
-      if (inside.length > Math.max(5, total * 0.5)) {
+      // 图形区（电路图 / 逻辑门 / 波形）里常常一个文字检测框都没有：
+      // 按"空白区域"丢掉的话，整张电路图就永远进不了笔记，必须整块保留。
+      if (!inside.length && r.type !== 'figure') return;
+      if (r.type !== 'figure' && inside.length > Math.max(5, total * 0.5)) {
         var split = planFromBoxes({ boxes: inside, width: W, height: H });
         if (split && split.length >= 2) {
           split.forEach(function (sr) {
@@ -196,6 +198,8 @@ window.Layout = (function () {
     if (!boxes || !boxes.length) return regions;
     var claimed = {};
     return regions.map(function (r) {
+      // 图形区要整块裁剪，吸附到文字行会把图边缘切掉；也不占用别人的文字框
+      if (r.type === 'figure') return Object.assign({}, r, { snapped: 0, lines: 0 });
       var hit = [];
       for (var i = 0; i < boxes.length; i++) {
         if (claimed[i]) continue;

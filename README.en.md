@@ -14,7 +14,7 @@
 
 | Scenario | How it helps |
 |---|---|
-| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and import. **LaTeX conversion of formulas relies on cloud AI**: common undergraduate notation (∫ integrals, fractions, matrices, piecewise functions, Greek letters) mostly converts correctly, but every full-page derivation will contain some recognition errors — confirm them with the error-review list and fix visually in the formula editor. |
+| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics, analog/digital electronics — snap a few photos after class and import. **LaTeX conversion of formulas relies on cloud AI**: common undergraduate notation (∫ integrals, fractions, matrices, piecewise functions, Greek letters) mostly converts correctly, and analog/digital notation (gain, reactance, transfer functions, Boolean expressions, truth tables, Karnaugh maps) has matching palette templates. Every full-page derivation will still contain some recognition errors — confirm them with the error-review list and fix visually in the formula editor. Circuit diagrams can be redrawn as **editable vector graphics** with the built-in editor; waveforms and existing circuit photos are cropped from the photo and inserted inline. Both travel with Word / PDF exports, and nearby labels are transcribed separately as editable text. |
 | **Secondary-school teachers** | Archive each lesson's board work into library folders; at term's end, batch-export Word handouts / revision sheets. A semester of board work becomes ready-made course material. |
 | **Exam prep / self-study** | Photograph derivations on library blackboards or formula-heavy courseware screens. AI infers and suggests steps hidden by hands, the lectern, or cropped edges (**guesses may be wrong — confirm item by item**; it does not recover the actual board). |
 | **Meeting / training whiteboards** | After a brainstorming or sketching session, photos become full-text-searchable text — no more zooming into images to decipher what was written. |
@@ -36,10 +36,19 @@
 3. **Export**: choose Markdown / Word / plain text, pick a library folder, and export to a local directory (a `SnapNote Export-YYYYMMDD-HHMM` folder is created automatically). Choosing PDF opens the print dialog — "Save as PDF", single note only.
 
 ### 🧮 Visual formula editing (tap to edit)
-- Converted formulas are shown fully rendered — tap a position in the formula to edit it, no LaTeX knowledge required. Known limitation: **the caret cannot enter the numerator/denominator of an existing fraction**; edit fractions by inserting a new one or switching to source mode.
-- A 161-symbol palette organized into groups: trig / inverse trig / hyperbolic / exponential & logarithmic / limits & extrema, integrals & derivatives, Greek letters, set relations, and structural templates (matrices, piecewise, etc.), with a clean, uniform key layout.
+- Converted formulas are shown fully rendered. Click text to type with the keyboard; **click the small icon at the end of a formula** to open the editor, then click a position in the formula to edit it — no LaTeX knowledge required. Known limitation: **the caret cannot enter the numerator/denominator of an existing fraction**; edit fractions by inserting a new one or switching to source mode.
+- A grouped symbol palette: trig / inverse trig / hyperbolic / exponential & logarithmic / limits & extrema, integrals & derivatives, Greek letters, set relations, structural templates (matrices, piecewise), and electronics (analog gain / reactance / transfer functions, digital logic / truth tables / Karnaugh maps), with a clean, uniform key layout.
 - Common OCR artifacts (broken `$$` delimiters, cross-line formulas) are fixed automatically; a syntax error highlights the whole row and explains what's wrong — without dumping source code at you.
 - Power users can toggle LaTeX source editing with one click.
+
+### 🔌 Circuit diagram editor
+- "＋ Draw circuit" on each page opens the editor: 19 component types (resistor / capacitor / inductor / switch / diode / LED / transistor / op amp / power / ground / logic gates) placed on a canvas, wires drawn by dragging from a pin dot, with reference/value editing, rotation, undo and redo.
+- The diagram is **drawn by code from netlist data**, not by AI — clean lines, sharp at any zoom, and changing a parameter redraws the whole thing. The saved diagram appears inline in the note; click ✎ to edit it again.
+- Diagrams export to Markdown / Word / PDF as vector SVG and are never sent to the AI refinement models.
+
+### 🖼 Photo figures (waveforms / existing circuit photos)
+- Regions classified as `figure` are cropped from the photo and inserted inline; "＋ Insert image" on each page also adds a file.
+- These are **crops of the original photo**, not editable graphics. Use the circuit editor above for diagrams you want to change.
 
 ### 🗂 Library
 - Organize past notes into **folders**: create / rename / move; double-click a card to jump straight back into editing.
@@ -58,7 +67,7 @@
 
 ## Download
 
-Grab `SnapNote-Windows-x64-v1.0.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page, extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64).
+Grab the latest `SnapNote-Windows-x64-*.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page (currently v1.1), extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64). Local builds are in `dist/`. See the [Changelog](CHANGELOG.md) for what changed in each version.
 
 > An Android version is planned but not yet released.
 

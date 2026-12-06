@@ -183,6 +183,14 @@ window.CloudOCR = (function () {
     '   - 表格 / 行列对齐的数据用 \\begin{array}{cc} ... \\end{array}，保留列名与单元格；\n' +
     '   以上环境整块写在同一行 $$...$$ 内；环境内部的 & 分列、双反斜杠换行是必需的，必须保留。' +
     '看不清的元素写 ?，保持行列数与原图一致；\n' +
+    '2b. 模拟电路 / 数字电路板书：电路元件角标（V_{BE}、V_{CC}、I_{C}、R_{in}、R_{f}、A_{v}、g_{m}）、' +
+    '频率与相位（\\omega、\\Omega、\\tau、\\varphi）、容抗 1/(j\\omega C)、感抗 j\\omega L、分贝 20\\lg|H(j\\omega)|、' +
+    '传递函数 H(s)=\\frac{V_{o}(s)}{V_{i}(s)} 一律转成 LaTeX；数电逻辑用 \\land（与）、\\lor（或）、\\neg（非）、' +
+    '\\oplus（异或）、\\odot（同或）、\\overline{}（取反 / 与非）；真值表用 \\begin{array}{c|c}...\\end{array}、' +
+    '卡诺图用 \\begin{array}{cccc}...\\end{array} 整块转写并保留每格 0/1，整块写在同一行 $$...$$ 内。\n' +
+    '   电路图、逻辑门符号、波形图、晶体管图形本身无法转成文字，不要试图用 LaTeX 画出来；' +
+    '这些图形会由程序直接裁成图片插进笔记，你只转写图旁边的标注文字、元件参数、节点编号，' +
+    '不要在图形位置输出「[电路图]」这类占位文字；\n' +
     '3. 多行推导必须拆成多行：每一步单独占一行、各自用 $$...$$ 包住。禁止使用 \\begin{aligned}、' +
     '\\begin{align} 这类对齐环境，也禁止在普通公式里用 & 对齐或双反斜杠换行；' +
     '第 2a 条允许的矩阵/行列式/表格环境除外；\n' +
@@ -451,7 +459,9 @@ window.CloudOCR = (function () {
     '网格说明：列号 0~9 从左到右，行号 0~9 从上到下，数字印在图片的上边、下边、左边、右边。\n' +
     '任务：\n' +
     '1. 把内容划分成若干区域。一个区域 = 语义上连续的一块（一段板书、一个公式块、一张插图、一行标题）；' +
-    '矩阵、行列式、表格要整块框成同一个区域（标为 formula 或 table），不要按行拆成多个区域；\n' +
+    '矩阵、行列式、表格要整块框成同一个区域（标为 formula 或 table），不要按行拆成多个区域；' +
+    '电路图、逻辑门图、波形图、晶体管符号图、卡诺图格子图要整块框成 figure，' +
+    '框到图形外轮廓即可，不要把图旁的文字也框进去；\n' +
     '2. 按正常人阅读的顺序排列区域：多栏时先读完整一栏再读下一栏，同栏内从上到下；\n' +
     '3. 每个区域用「第几列到第几列、第几行到第几行」表示范围（首尾都包含），不需要精确到格子边缘；\n' +
     '4. 只输出 JSON 数组，不要解释、不要 markdown 代码块、不要前后缀文字。\n' +
@@ -604,7 +614,9 @@ window.CloudOCR = (function () {
     var picks = [];
     for (var i = 0; i < pages.length; i++) {
       if (i === skipIdx) continue;
-      var t = String((pages[i] && pages[i].text) || '').trim();
+      // 插图行是一整条 base64，不能喂给模型当"老师的写法样本"
+      var t = String((pages[i] && pages[i].text) || '').split('\n')
+        .filter(function (l) { return !/^!\[[^\]]*\]\((data:image\/|circuit:)/.test(l); }).join('\n').trim();
       if (!t) continue;
       picks.push(t.length > perPage ? t.slice(0, perPage) + '…' : t);
       if (picks.length >= 2) break;
