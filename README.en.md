@@ -1,0 +1,106 @@
+# SnapNote 简记
+
+[**简体中文**](README.md) ｜ **English**
+
+> Turn classroom blackboard photos into editable notes in bulk · Works offline · Windows x64
+
+**SnapNote** is a desktop tool for teachers and students: take photos of blackboard / whiteboard work, import them in bulk, and get automatically recognized, editable notes — math formulas become real KaTeX equations instead of garbled images. AI can fill in content blocked by the lectern or cropped at photo edges and review the transcription error by error, then export everything to Markdown / Word / PDF / plain text with one click.
+
+**All photos and notes stay on your device** (IndexedDB) — nothing is uploaded to a server. Cloud AI is strictly opt-in.
+
+---
+
+## Use Cases
+
+| Scenario | How it helps |
+|---|---|
+| **University lectures (core use case)** | For courses full of formula derivations on the board — calculus, linear algebra, probability, physics — snap a few photos after class and get searchable, exportable electronic notes with editable formulas. No more scrolling through your camera roll to review. |
+| **Secondary-school teachers** | Archive each lesson's board work into library folders; at term's end, batch-export Word handouts / revision sheets. A semester of board work becomes ready-made course material. |
+| **Exam prep / self-study** | Photograph derivations on library blackboards or formula-heavy courseware screens. AI gap-filling recovers intermediate steps hidden by hands, the lectern, or cropped edges. |
+| **Meeting / training whiteboards** | After a brainstorming or sketching session, photos become full-text-searchable text — no more zooming into images to decipher what was written. |
+| **Digitizing handwritten handouts** | Batch-scan derivations from printed handouts and workbooks into an archive. |
+
+**Works best** with neat, clearly organized board writing (exactly what classroom teaching produces). **Quality drops** with heavily scrawled personal notes, vertical or mixed layouts, and poorly lit photos. For maximum accuracy, enable cloud AI recognition in Settings.
+
+> Not yet available: iOS / Android (planned). Current release targets Windows 10/11 x64.
+
+---
+
+## Features
+
+### 🧭 Workbench: a three-step, one-screen workflow
+1. **Import photos**: single or bulk import; each import is automatically grouped into a "photo folder" (batch).
+2. **Convert to text**: one click on "Start conversion" runs *text recognition → AI gap filling → AI error review* in sequence. Gap-filling and error review each produce a suggestion list; nothing is written into the note until you check and confirm each item.
+   - Step 2 also has three parallel buttons: **Re-recognize** (run the cloud model again), **Fill gaps**, and **Review errors** — each can be re-run independently at any time.
+   - Automatic refinement can be turned off in Settings.
+3. **Export**: choose Markdown / Word / PDF / plain text, pick a library folder, and export to a local directory (a `SnapNote Export-YYYYMMDD-HHMM` folder is created automatically).
+
+### 🧮 Visual formula editing (tap to edit)
+- Converted formulas are shown fully rendered — **tap a position in the formula to edit it**, no LaTeX knowledge required.
+- A 161-symbol palette organized into groups: trig / inverse trig / hyperbolic / exponential & logarithmic / limits & extrema, integrals & derivatives, Greek letters, set relations, and structural templates (matrices, piecewise, etc.), with a clean, uniform key layout.
+- Common OCR artifacts (broken `$$` delimiters, cross-line formulas) are fixed automatically; a syntax error highlights the whole row and explains what's wrong — without dumping source code at you.
+- Power users can toggle LaTeX source editing with one click.
+
+### 🗂 Library
+- Organize past notes into **folders**: create / rename / move; double-click a card to jump straight back into editing.
+- Keyword search and multi-select **save to disk** (batch export in the chosen format).
+
+### 🔍 Recognition engines
+- **Local offline engine (default)**: PP-OCRv4/v5 (PaddleOCR) with automatic warm-up on launch and a live status indicator; falls back to Tesseract.js when the cloud is unavailable.
+- **Cloud AI (optional)**: Zhipu `glm-4.6v-flash` for re-recognition, gap filling, and error review. Without an API key the entry points are hidden — photos are never uploaded silently.
+
+### 🎨 Extras
+- Collapsible sidebar (icon-only when collapsed; Ctrl+B toggles, Ctrl+1/2/3 switch pages).
+- Batches are fully isolated: starting a new round never carries over the previous round's artifacts.
+- All data stored locally, with a "wipe all data" entry in Settings.
+
+---
+
+## Download
+
+Grab `SnapNote-Windows-x64-v1.0.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page, extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64).
+
+> An Android version is planned but not yet released.
+
+## Quick Start
+
+1. Open the app → Workbench → import board photos in step 1.
+2. Click "Start conversion" and wait for recognition + AI refinement; confirm the gap-fill / error-review suggestions round by round.
+3. In step 3, choose a format and a library folder, then export. The note is also saved to the Library automatically.
+
+To enable cloud AI and automatic refinement: Settings → Cloud AI card → enter your Zhipu API Key and check "Enable cloud AI recognition" and "Auto gap-fill & error review after conversion".
+
+## Development
+
+```bash
+npm install          # install dependencies (Electron 28, tesseract.js)
+npm start            # launch with electron .
+```
+
+- Main process: `electron-main.js`; renderer: `index.html + app.js + styles.css`.
+- The offline OCR engine and fonts live in `vendor/` (KaTeX, PP-OCR runtime) — fully offline after cloning.
+- `sw.js` is the PWA Service Worker cache; under Electron the app loads via a custom `app://` protocol.
+
+## Project Structure
+
+```
+snapnote-app/
+├── electron-main.js   # Electron main process (window, save dialog, export directory)
+├── electron-preload.js
+├── index.html / styles.css
+├── app.js             # All renderer logic: workbench, formula editor, library, AI suggestions
+├── cloud-ocr.js       # Cloud recognition / gap filling / review (Zhipu glm-4.6v-flash)
+├── ppocr.js           # Local PP-OCR engine integration
+├── layout.js          # Desktop layout
+├── sw.js              # Service Worker cache
+└── vendor/            # KaTeX, PP-OCR runtime & models (offline-ready)
+```
+
+## Privacy
+
+- Photos, notes, and library data are stored exclusively in local IndexedDB; deleted items cannot be recovered.
+- Photos are sent to the Zhipu API only after you explicitly configure a key and enable the corresponding feature.
+
+## License
+
+[MIT](LICENSE)
