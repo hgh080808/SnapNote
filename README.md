@@ -73,7 +73,7 @@
 
 ## 下载安装
 
-到 [Releases](https://github.com/hgh080808/SnapNote/releases) 页面下载最新版 `SnapNote-Windows-x64-*.zip`（当前为 v1.2），解压后运行 `简记 SnapNote.exe` 即可（免安装，Windows 10/11 x64）。本地构建版本见 `dist/`。各版本改动见 [更新日志](CHANGELOG.md)。
+到 [Releases](https://github.com/hgh080808/SnapNote/releases) 页面下载最新版 `SnapNote-Windows-x64-*.zip`（当前为 v1.3），解压后运行 `简记 SnapNote.exe` 即可（免安装，Windows 10/11 x64）。本地构建版本见 `dist/`。各版本改动见 [更新日志](CHANGELOG.md)。
 
 > Android 版正在规划中，尚未发布。
 
