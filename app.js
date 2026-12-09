@@ -1033,7 +1033,7 @@ function imgMarker(label, url) {
 }
 // AI 精修时别把 base64 发给模型：烧 token 还容易让模型把图片行当成乱码改掉。
 function stripImgLines(text) {
-  return String(text == null ? '' : text).split('\n').filter(l => !imgLineInfo(l) && !Circuit.markerNet(l)).join('\n');
+  return String(text == null ? '' : text).split('\n').filter(l => !imgLineInfo(l) && !Circuit.markerNet(l) && !Graph.markerGraph(l)).join('\n');
 }
 function imgLabel(label) {
   const t = (window.I18N && I18N.lookup) ? I18N.lookup(label) : null;
@@ -1057,6 +1057,18 @@ function circuitLineHtml(net, from) {
     `<button type="button" class="img-del" data-ck-edit="1" title="${tip}" aria-label="${tip}">✎</button> ` +
     `<button type="button" class="img-del" data-img-del="1" title="${del}" aria-label="${del}">×</button></span></div>` +
     `<div class="ck-line-body">${Circuit.render(net)}</div></div>`;
+}
+
+/* ---------- 函数图像行 ---------- */
+function graphLineHtml(g, from) {
+  const tip = escapeHtml((window.I18N && I18N.lookup) ? (I18N.lookup('编辑函数图像') || '编辑函数图像') : '编辑函数图像');
+  const del = escapeHtml((window.I18N && I18N.lookup) ? (I18N.lookup('移除这张图') || '移除这张图') : '移除这张图');
+  const label = g.funcs.filter(f => f.visible).length + ' 条函数';
+  return `<div class="gr-line" data-line="${from}" data-to="${from}">` +
+    `<div class="gr-line-top"><span class="gr-line-label">函数图像 · ${label}</span><span>` +
+    `<button type="button" class="img-del" data-gr-edit="1" title="${tip}" aria-label="${tip}">✎</button> ` +
+    `<button type="button" class="img-del" data-img-del="1" title="${del}" aria-label="${del}">×</button></span></div>` +
+    `<div class="gr-line-body">${Graph.render(g)}</div></div>`;
 }
 
 // 笔记文本 → 文本行 + 公式行 的 HTML
@@ -1090,6 +1102,8 @@ function renderNoteText(text) {
     if (im) { out.push(imgLineHtml(im, b.from)); continue; }
     const ckn = Circuit.markerNet(line);
     if (ckn) { out.push(circuitLineHtml(ckn, b.from)); continue; }
+    const gn = Graph.markerGraph(line);
+    if (gn) { out.push(graphLineHtml(gn, b.from)); continue; }
     if (state.mathEnabled) {
       // "13题：$$...$$" 这种"文字 + 公式"挤在一行的（老数据），整行当一条公式渲染，
       // 文字塞进 \text{}，编辑时仍按原始整行给用户改，不会只改掉半行。
@@ -1806,6 +1820,7 @@ function renderNotes() {
             <button data-copy="${i}">复制文本</button>
             <button data-view="${i}">查看原图</button>
             <button data-insck="${i}" title="打开电路图编辑器，画一张新的">＋ 画电路图</button>
+            <button data-insgr="${i}" title="打开函数图像编辑器">＋ 函数图像</button>
             <button data-insimg="${i}" title="从图片文件插入波形图 / 已有电路照片">＋ 插入图片</button>
           </div>
         </div>
@@ -1978,6 +1993,96 @@ function ckApply() {
   closeCircuitEditor();
   renderNotes();
   toast('电路图已保存到笔记');
+}
+
+/* ---------- 函数图像编辑器 ---------- */
+let grG = Graph.newGraph();
+let grCtx = null;          // { pageIdx, line } —— line=-1 表示新增一行
+
+function grDraw() {
+  const box = $('grCanvas');
+  if (!box) return;
+  box.innerHTML = Graph.render(grG);
+  // 校验每条表达式，标出写错的
+  const errs = [];
+  grG.funcs.forEach(f => {
+    try { Graph.validate(f.expr); errs.push(''); }
+    catch (e) { errs.push(e.message); }
+  });
+  const rows = $('grFuncs').querySelectorAll('.gr-fn');
+  rows.forEach((row, i) => {
+    const inp = row.querySelector('input[type=text]');
+    if (inp) inp.classList.toggle('bad', !!errs[i]);
+    const err = row.querySelector('.gr-fn-err');
+    if (err) err.textContent = errs[i] || '';
+  });
+  if ($('grStatus')) {
+    const nerr = errs.filter(Boolean).length;
+    $('grStatus').textContent = nerr
+      ? (window.I18N && I18N.getLang && I18N.getLang() === 'en'
+          ? nerr + ' function(s) have errors — fix before saving'
+          : nerr + ' 条函数有错误，改好再保存')
+      : (window.I18N && I18N.getLang && I18N.getLang() === 'en'
+          ? 'Preview updated' : '表达式写好后自动预览');
+  }
+}
+
+function grRenderFuncs() {
+  const wrap = $('grFuncs');
+  if (!wrap) return;
+  const en = !!(window.I18N && I18N.getLang && I18N.getLang() === 'en');
+  wrap.innerHTML = grG.funcs.map((f, i) =>
+    `<div class="gr-fn" data-gr-i="${i}">` +
+      `<div class="gr-fn-top">` +
+        `<input type="color" class="gr-fn-dot" value="${f.color}" title="${en ? 'Color' : '颜色'}">` +
+        `<input type="text" value="${escapeHtml(f.expr)}" spellcheck="false" autocomplete="off" placeholder="y = f(x)">` +
+        `<button type="button" class="gr-fn-x" data-gr-del="${i}" title="${en ? 'Remove' : '删除'}">×</button>` +
+      `</div><div class="gr-fn-err no-i18n"></div></div>`).join('');
+  // 添加按钮固定一个（在 HTML 里），满 5 条时隐藏
+  if ($('grAddFn')) $('grAddFn').style.display = grG.funcs.length < 5 ? '' : 'none';
+  // 坐标输入同步
+  $('grXmin').value = grG.xmin; $('grXmax').value = grG.xmax;
+  $('grYmin').value = grG.ymin; $('grYmax').value = grG.ymax;
+  $('grGrid').checked = grG.grid !== false;
+  grDraw();
+}
+
+function openGraphEditor(line, pageIdx, g) {
+  grCtx = { pageIdx: pageIdx, line: line };
+  grG = Graph.normalize(g || Graph.newGraph());
+  $('grOverlay').classList.remove('hidden');
+  grRenderFuncs();
+}
+function closeGraphEditor() {
+  $('grOverlay').classList.add('hidden');
+  grCtx = null;
+}
+function grAddFunc(expr) {
+  if (grG.funcs.length >= 5) return;
+  grG.funcs.push({ expr: expr || 'x', color: Graph.COLORS[grG.funcs.length % Graph.COLORS.length], visible: true });
+  grRenderFuncs();
+}
+function grApply() {
+  if (!grCtx) return;
+  // 有表达式写错就不保存
+  for (const f of grG.funcs) {
+    try { Graph.validate(f.expr); }
+    catch (e) { toast((window.I18N && I18N.getLang && I18N.getLang() === 'en'
+      ? 'Fix the highlighted function first' : '先把标红的函数改好')); return; }
+  }
+  const note = currentNote();
+  if (!grCtx || !note || !note.pages[grCtx.pageIdx]) { toast('笔记还没准备好'); closeGraphEditor(); return; }
+  const page = note.pages[grCtx.pageIdx];
+  const lines = String(page.text || '').split('\n');
+  const marker = Graph.marker(grG);
+  if (grCtx.line >= 0 && grCtx.line < lines.length) lines[grCtx.line] = marker;
+  else { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push(marker); }
+  page.text = lines.join('\n');
+  saveMeta('notes', state.notes);
+  closeGraphEditor();
+  renderNotes();
+  toast((window.I18N && I18N.getLang && I18N.getLang() === 'en'
+    ? 'Function graph saved' : '函数图像已保存到笔记'));
 }
 
 /* ---------- 公式编辑器：源码 + 实时预览 + 符号面板 + 原图对照 ---------- */
@@ -3161,6 +3266,13 @@ function noteTextToMd(text) {
       out.push('![电路图](data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) + ')');
       return;
     }
+    const gn = Graph.markerGraph(t);
+    if (gn) {
+      const svg = Graph.render(gn, { color: '#1d2b24' })
+        .replace('<svg ', '<svg width="900" height="560" ');
+      out.push('![函数图像](data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) + ')');
+      return;
+    }
     out.push(t);
   });
   return out.join('\n');
@@ -3187,6 +3299,14 @@ function noteTextToHtml(text) {
         .replace('<svg ', '<svg width="900" height="560" ');
       const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
       out.push(`<div class="doc-img"><img src="${url}" alt="电路图" style="max-width:100%"><p>电路图</p></div>`);
+      return;
+    }
+    const gn = Graph.markerGraph(b.text);
+    if (gn) {
+      const svg = Graph.render(gn, { color: '#1d2b24' })
+        .replace('<svg ', '<svg width="900" height="560" ');
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      out.push(`<div class="doc-img"><img src="${url}" alt="函数图像" style="max-width:100%"><p>函数图像</p></div>`);
       return;
     }
     out.push(escapeHtml(b.text == null ? '' : b.text));
@@ -3855,9 +3975,21 @@ function bindEvents() {
     }
     const insCk = e.target.closest('[data-insck]');
     if (insCk) { openCircuitEditor(-1, +insCk.dataset.insck, null); return; }
+    const grEdit = e.target.closest('[data-gr-edit]');
+    if (grEdit) {
+      const row = grEdit.closest('.gr-line');
+      const { page } = noteFromEl(row);
+      if (page) {
+        const line = +row.dataset.line;
+        openGraphEditor(line, +row.closest('.np-text').dataset.page, Graph.markerGraph(page.text.split('\n')[line]));
+      }
+      return;
+    }
+    const insGr = e.target.closest('[data-insgr]');
+    if (insGr) { openGraphEditor(-1, +insGr.dataset.insgr, null); return; }
     const imgDel = e.target.closest('[data-img-del]');
     if (imgDel) {
-      const row = imgDel.closest('.img-line, .ck-line');
+      const row = imgDel.closest('.img-line, .ck-line, .gr-line');
       if (!row || !row.closest('.np-text')) return;
       const { page } = noteFromEl(row);
       if (!page) return;
@@ -3950,6 +4082,49 @@ function bindEvents() {
   $('cloudRedoBtn').addEventListener('click', redoNote);
   $('gapFillBtn').addEventListener('click', () => runAiSuggest('gap'));
   $('reviewBtn').addEventListener('click', () => runAiSuggest('review'));
+
+  /* ---- 函数图像编辑器 ---- */
+  $('grClose').addEventListener('click', closeGraphEditor);
+  $('grCancel').addEventListener('click', closeGraphEditor);
+  $('grApply').addEventListener('click', grApply);
+  const grAddHandler = () => grAddFunc('x');
+  $('grAddFn').addEventListener('click', grAddHandler);
+  // 列表里的增删/输入/颜色/显隐：事件委托，重渲染后依然生效
+  $('grFuncs').addEventListener('click', e => {
+    const del = e.target.closest('[data-gr-del]');
+    if (del && grG.funcs.length > 1) {
+      grG.funcs.splice(+del.dataset.grDel, 1); grRenderFuncs(); return;
+    }
+    const dot = e.target.closest('.gr-fn-dot');
+    if (dot) grDraw(); // color input 的 input 事件另处理
+  });
+  $('grFuncs').addEventListener('input', e => {
+    const row = e.target.closest('.gr-fn');
+    if (!row) return;
+    const i = +row.dataset.grI;
+    if (!grG.funcs[i]) return;
+    if (e.target.type === 'text') { grG.funcs[i].expr = e.target.value; grDraw(); }
+    else if (e.target.type === 'color') { grG.funcs[i].color = e.target.value; grDraw(); }
+  });
+  // 常用函数快捷插入
+  const QUICK = ['sin(x)', 'cos(x)', 'tan(x)', 'x^2', 'x^3', 'sqrt(x)', 'ln(x)', 'exp(x)', '1/x', 'abs(x)', 'sin(x)/x', 'e^(-x^2)'];
+  $('grQuick').innerHTML = QUICK.map(q => `<button type="button" data-gr-quick="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('');
+  $('grQuick').addEventListener('click', e => {
+    const b = e.target.closest('[data-gr-quick]');
+    if (!b) return;
+    if (grG.funcs.length >= 5) return;
+    const i = grG.funcs.length - 1;
+    if (!grG.funcs[i].expr.trim()) grG.funcs[i].expr = b.dataset.grQuick;
+    else grAddFunc(b.dataset.grQuick);
+    grRenderFuncs();
+  });
+  ['grXmin', 'grXmax', 'grYmin', 'grYmax'].forEach(id => {
+    $(id).addEventListener('change', e => {
+      grG[id.slice(2).toLowerCase()] = +e.target.value;
+      grDraw();
+    });
+  });
+  $('grGrid').addEventListener('change', e => { grG.grid = e.target.checked; grDraw(); });
 
   /* ---- 电路图编辑器 ---- */
   $('ckClose').addEventListener('click', closeCircuitEditor);
@@ -4420,7 +4595,7 @@ async function init() {
   }
 }
 // 调试入口：方便在控制台/自动化脚本里直接调用内部逻辑（不影响正常使用）
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 window.addEventListener('error', ev => {
   console.error('[脚本错误]', ev.message, (ev.filename || '') + ':' + ev.lineno);
 });
@@ -4443,7 +4618,10 @@ window.SnapNote = { version: APP_VERSION, state, cloudUsable, recognizePage, pre
   imgLineInfo, imgMarker, stripImgLines, noteTextToMd, noteTextToHtml,
   // 电路图编辑器
   openCircuitEditor, closeCircuitEditor, ckAddPart, ckDraw, ckApply, ckUndo, ckRedo,
-  get ckNet() { return ckNet; }, get ckSel() { return ckSel; } };
+  get ckNet() { return ckNet; }, get ckSel() { return ckSel; },
+  // 函数图像编辑器
+  openGraphEditor, closeGraphEditor, grDraw, grAddFunc, grApply,
+  get grG() { return grG; }, get grCtx() { return grCtx; } };
 console.log('SnapNote v' + APP_VERSION);
 init().catch(e => {
   console.error('[初始化失败]', e);

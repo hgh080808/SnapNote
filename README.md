@@ -46,6 +46,12 @@
 - 图由**网表数据程序绘制**，不是 AI 画的——线条规范、放大不糊，改参数整张图跟着重画。保存后正文里直接显示电路图，点 ✎ 可随时回来改。
 - 电路图随 Markdown / Word / PDF 一起导出（SVG 矢量）；AI 补全与查错不会把它发给模型。
 
+### 📈 函数图像
+- 每页「＋ 函数图像」打开编辑器：写 `sin(x)`、`x^2`、`1/x` 这类表达式，图像实时画出来，最多 5 条叠加对比。
+- 自己写的表达式求值器（不是 `new Function`），支持 `+ - * / ^`、括号、`sin/cos/tan/asin/acos/atan`、`sqrt/ln/log/exp/abs/sign`、常量 `pi/e` 等；写错的那条标红，改好才能保存。
+- 可设 x/y 范围、网格开关、每条曲线的颜色与显隐；渐近线（如 `tan`）和定义域外（如 `sqrt(x)` 负数段）自动断开，不会连出假线。
+- 图由数据程序生成、SVG 矢量，随 Markdown / Word / PDF 一起导出，放大不糊；点 ✎ 回来改表达式即重画。
+
 ### 🖼 照片插图（波形图 / 已有电路照片）
 - 分区识别把 `figure` 区域裁成图片插进笔记；每页「＋ 插入图片」也能从图片文件手动补一张。
 - 这类插图是**原图裁剪**，不是可编辑图形。想要能改的电路图请用上面的编辑器。
@@ -67,7 +73,7 @@
 
 ## 下载安装
 
-到 [Releases](https://github.com/hgh080808/SnapNote/releases) 页面下载最新版 `SnapNote-Windows-x64-*.zip`（当前为 v1.1），解压后运行 `简记 SnapNote.exe` 即可（免安装，Windows 10/11 x64）。本地构建版本见 `dist/`。各版本改动见 [更新日志](CHANGELOG.md)。
+到 [Releases](https://github.com/hgh080808/SnapNote/releases) 页面下载最新版 `SnapNote-Windows-x64-*.zip`（当前为 v1.2），解压后运行 `简记 SnapNote.exe` 即可（免安装，Windows 10/11 x64）。本地构建版本见 `dist/`。各版本改动见 [更新日志](CHANGELOG.md)。
 
 > Android 版正在规划中，尚未发布。
 

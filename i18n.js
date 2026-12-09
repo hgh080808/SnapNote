@@ -148,6 +148,11 @@
     '常用': 'Common', '函数': 'Functions', '积分求导': 'Integrals & derivatives',
     '希腊字母': 'Greek letters', '关系集合': 'Relations & sets', '结构': 'Structures',
     '电子电路': 'Electronics', '模拟电路': 'Analog circuits', '数字电路': 'Digital circuits',
+    '编辑函数图像': 'Edit function graph', '函数图像': 'Function graph',
+    '＋ 函数图像': '＋ Function graph', '坐标范围': 'Axis range', '显示网格': 'Show grid',
+    'x 最小': 'x min', 'x 最大': 'x max', 'y 最小': 'y min', 'y 最大': 'y max',
+    '常用函数': 'Quick functions', '添加函数': 'Add function', '＋ 添加函数': '＋ Add function', '保存图像': 'Save graph',
+    '表达式写好后自动预览': 'Preview updates as you type', '颜色': 'Color', '移除这张图': 'Remove image',
     '三角': 'Trigonometry', '反三角': 'Inverse trig', '双曲': 'Hyperbolic',
     '指数与对数': 'Exponential & log', '极限与最值': 'Limits & extrema',
     '小写': 'Lower case', '大写': 'Upper case',
@@ -235,7 +240,7 @@
     if (!el || !el.closest) return true;
     // 公式行尾的编辑图标要跟着界面语言翻译 title/aria-label，单独放行
     if (el.matches && el.matches('[data-math-edit]')) return false;
-    return !!el.closest('[contenteditable="true"],textarea,input,#notePages .text-line,#notePages .math-line,#notePages .img-line,#notePages .ck-line,#ckOverlay,#expName,#noteTitle,.katex,script,style,svg,.no-i18n,#optLanguage');
+    return !!el.closest('[contenteditable="true"],textarea,input,#notePages .text-line,#notePages .math-line,#notePages .img-line,#notePages .ck-line,#notePages .gr-line,#ckOverlay,#expName,#noteTitle,.katex,script,style,svg,.no-i18n,#optLanguage');
   }
   function translateNode(n) {
     if (!n || n.nodeType !== 3 || !n.nodeValue.trim()) return;

@@ -46,6 +46,12 @@
 - The diagram is **drawn by code from netlist data**, not by AI — clean lines, sharp at any zoom, and changing a parameter redraws the whole thing. The saved diagram appears inline in the note; click ✎ to edit it again.
 - Diagrams export to Markdown / Word / PDF as vector SVG and are never sent to the AI refinement models.
 
+### 📈 Function graphs
+- "＋ Function graph" on each page opens the editor: type an expression like `sin(x)`, `x^2` or `1/x` and the plot is drawn live; up to 5 curves can be overlaid for comparison.
+- Expressions are evaluated by a built-in parser (not `new Function`): `+ - * / ^`, parentheses, `sin/cos/tan/asin/acos/atan`, `sqrt/ln/log/exp/abs/sign`, constants `pi/e`, and more. Invalid expressions are highlighted and must be fixed before saving.
+- Adjustable x/y ranges, grid toggle, per-curve color and visibility. Asymptotes (e.g. `tan`) and out-of-domain segments (e.g. negative `sqrt(x)`) are split rather than connected, so no false lines appear.
+- The plot is generated as vector SVG from data — sharp at any zoom, exported with Markdown / Word / PDF. Click ✎ to return and redraw by editing the expression.
+
 ### 🖼 Photo figures (waveforms / existing circuit photos)
 - Regions classified as `figure` are cropped from the photo and inserted inline; "＋ Insert image" on each page also adds a file.
 - These are **crops of the original photo**, not editable graphics. Use the circuit editor above for diagrams you want to change.
@@ -67,7 +73,7 @@
 
 ## Download
 
-Grab the latest `SnapNote-Windows-x64-*.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page (currently v1.1), extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64). Local builds are in `dist/`. See the [Changelog](CHANGELOG.md) for what changed in each version.
+Grab the latest `SnapNote-Windows-x64-*.zip` from the [Releases](https://github.com/hgh080808/SnapNote/releases) page (currently v1.2), extract, and run `简记 SnapNote.exe` (portable, no installer; Windows 10/11 x64). Local builds are in `dist/`. See the [Changelog](CHANGELOG.md) for what changed in each version.
 
 > An Android version is planned but not yet released.
 

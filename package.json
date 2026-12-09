@@ -1,6 +1,6 @@
 {
   "name": "snapnote",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "简记 SnapNote - 课堂板书批量转笔记，离线可用，兼容 Windows 与 Android",
   "main": "electron-main.js",
   "author": "SnapNote",

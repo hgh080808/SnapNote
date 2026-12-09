@@ -616,7 +616,7 @@ window.CloudOCR = (function () {
       if (i === skipIdx) continue;
       // 插图行是一整条 base64，不能喂给模型当"老师的写法样本"
       var t = String((pages[i] && pages[i].text) || '').split('\n')
-        .filter(function (l) { return !/^!\[[^\]]*\]\((data:image\/|circuit:)/.test(l); }).join('\n').trim();
+        .filter(function (l) { return !/^!\[[^\]]*\]\((data:image\/|circuit:|graph:)/.test(l); }).join('\n').trim();
       if (!t) continue;
       picks.push(t.length > perPage ? t.slice(0, perPage) + '…' : t);
       if (picks.length >= 2) break;
