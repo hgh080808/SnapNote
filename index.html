@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <title>简记 SnapNote</title>
-<link rel="stylesheet" href="styles.css?v=1.2">
+<link rel="stylesheet" href="styles.css?v=1.4">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 </head>
 <body>
@@ -56,10 +56,14 @@
     <main>
       <!-- ================= 工作台（三步：导入 → 转换 → 导出） ================= -->
       <section class="page on" id="page-workbench">
+        <div class="page-intro">
+          <h1>工作台</h1>
+          <p>把板书照片变成可编辑的笔记</p>
+        </div>
         <ol class="wiz-steps" id="wizSteps">
-          <li class="on" data-step="1"><b>1</b><span>导入图片</span><em>一节板书存成一个批次</em></li>
-          <li data-step="2"><b>2</b><span>转换文字</span><em>识别 · 补全 · 查错</em></li>
-          <li data-step="3"><b>3</b><span>导出文件</span><em>选格式与存放位置</em></li>
+          <li class="on" data-step="1"><b>1</b><span class="st-txt"><span>导入图片</span><em>一节板书存成一个批次</em></span></li>
+          <li data-step="2"><b>2</b><span class="st-txt"><span>转换文字</span><em>识别 · 补全 · 查错</em></span></li>
+          <li data-step="3"><b>3</b><span class="st-txt"><span>导出文件</span><em>选格式与存放位置</em></span></li>
         </ol>
 
         <!-- 第 1 步：导入图片 -->
@@ -96,7 +100,18 @@
               </div>
 
               <div class="photo-grid" id="photoGrid"></div>
-              <div class="empty" id="photoEmpty">还没有照片。点「导入照片」把板书照片放进来。</div>
+              <div class="empty photo-empty" id="photoEmpty">
+                <svg class="pe-art" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+                  <rect x="18" y="26" width="60" height="46" rx="5" fill="#eef4f0" stroke="#cbdcd1" stroke-width="1.5"/>
+                  <rect x="30" y="18" width="60" height="46" rx="5" fill="#fff" stroke="#b9d3c6" stroke-width="1.5"/>
+                  <path d="M38 52l11-11 8 8 7-7 12 12" stroke="#8fbaa6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="44" cy="33" r="3" fill="#a9cbb9"/>
+                  <circle cx="84" cy="74" r="13" fill="#2f6b5d"/>
+                  <path d="M84 68v12M78 74h12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <div class="pe-title" id="photoEmptyTitle">这里还没有照片</div>
+                <div class="pe-sub" id="photoEmptySub">点上方绿色按钮，或把板书照片拖进虚线框</div>
+              </div>
             </div>
           </div>
         </section>
@@ -147,6 +162,7 @@
           <div class="export-panel">
             <h3>导出这一份笔记</h3>
             <p class="ex-sub">选好格式和它在资料库里的位置，点「导出并保存」。</p>
+            <button class="link exp-back" id="expBackBtn">← 返回第 2 步校对笔记</button>
 
             <div class="ex-row">
               <label>文件格式</label>
@@ -241,7 +257,7 @@
               <option value="zh">简体中文</option>
               <option value="en">English</option>
             </select>
-            <p style="font-size:11px;color:var(--ink3);margin:6px 0 0">切换后整个界面立即变为所选语言，偏好保存在本机。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:6px 0 0">切换后整个界面立即变为所选语言，偏好保存在本机。</p>
           </div>
           <div class="setting-card">
             <h3>OCR 识别引擎</h3>
@@ -257,30 +273,30 @@
           </div>
           <div class="setting-card">
             <h3>识别精度</h3>
-            <p style="font-size:11px;color:var(--ink3);margin:0 0 10px">本地引擎使用 <strong>PP-OCR</strong>（中文专用：文本检测 + 序列识别，模型随包内置、全程离线）。识别前会自动：裁掉画面里的桌面/墙面 → 整页纠斜 → 逐行微调角度（纸面弯曲、斜拍各行角度不同）；左右双栏的版面会按栏顺序读。中文、印刷体、板书都明显强于 Tesseract，模型文件缺失时才回退 Tesseract。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:0 0 10px">本地引擎使用 <strong>PP-OCR</strong>（中文专用：文本检测 + 序列识别，模型随包内置、全程离线）。识别前会自动：裁掉画面里的桌面/墙面 → 整页纠斜 → 逐行微调角度（纸面弯曲、斜拍各行角度不同）；左右双栏的版面会按栏顺序读。中文、印刷体、板书都明显强于 Tesseract，模型文件缺失时才回退 Tesseract。</p>
             <label class="check"><input type="checkbox" id="optHighAccuracy" checked> 高精度模式（多方案融合，推荐）</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">仅在使用 Tesseract 兜底时生效：对每张图用多种预处理分别识别并择优，更准但稍慢。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:4px 0 10px 28px">仅在使用 Tesseract 兜底时生效：对每张图用多种预处理分别识别并择优，更准但稍慢。</p>
             <label class="check"><input type="checkbox" id="optAutoEnhance" checked> 识别前自动增强（自适应二值化）</label>
             <label class="check"><input type="checkbox" id="optKeepOriginal" checked> 保留原图与识别结果对照</label>
           </div>
           <div class="setting-card">
             <h3>数学公式</h3>
             <label class="check"><input type="checkbox" id="optMathEnabled" checked> 自动识别公式并排版显示</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">自动检测板书中的公式行，转成 LaTeX 并排版。文字点一下就能用键盘改，公式点行尾的小图标打开公式面板；导出 Markdown / Word / PDF 时公式会保留。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:4px 0 10px 28px">自动检测板书中的公式行，转成 LaTeX 并排版。文字点一下就能用键盘改，公式点行尾的小图标打开公式面板；导出 Markdown / Word / PDF 时公式会保留。</p>
           </div>
           <div class="setting-card">
             <h3>云端 AI 识别（可选 · 推荐手写板书使用）</h3>
             <p>连笔手写、潦草板书这类极端情况，本地引擎仍有上限。开启后用<strong>视觉大模型</strong>识别——能像人一样「看懂」连笔手写和公式，准确率最高。照片仅发送给你所选的服务商，本应用不留存。</p>
             <label class="check"><input type="checkbox" id="optCloudEnabled"> 启用云端 AI 识别</label>
             <label class="check"><input type="checkbox" id="optAutoRefine" checked> 转换完成后自动补全缺失、检查错误（推荐）</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">开启后点「开始转换」一次做完：识别文字 → 补全被遮挡/被裁掉的内容 → 审校计算与文字错误。两轮建议各自列成清单，你勾选后才写进笔记，不会偷偷改。代价是每页多两次请求、整体慢一些；不需要就关掉，随时可在第 2 步手动点这两个按钮。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:4px 0 10px 28px">开启后点「开始转换」一次做完：识别文字 → 补全被遮挡/被裁掉的内容 → 审校计算与文字错误。两轮建议各自列成清单，你勾选后才写进笔记，不会偷偷改。代价是每页多两次请求、整体慢一些；不需要就关掉，随时可在第 2 步手动点这两个按钮。</p>
             <label class="check"><input type="checkbox" id="optRegionPlan" checked> 分区识别：先划区域、定阅读顺序，再逐区识别（推荐）</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">让 AI 先判断画面里有几块内容（标题 / 正文 / 公式 / 图示）以及该按什么顺序读，再把每块单独放大识别，最后按顺序拼起来。多栏板书不会串行、小字更清楚、长板书不会被长度截断。代价是请求次数 = 区域数 + 1。</p>
-            <p style="font-size:11px;color:var(--ink3);margin:0 0 10px 28px">工作台第 2 步还有三个并列按钮，随时可以手动再跑：<strong>重识别</strong>——换云端模型再读一遍；<strong>补全缺失</strong>——找出被讲台挡住、被照片裁掉的内容；<strong>检查错误</strong>——审校公式与文字，逐条给出「原 → 改」。补全和查错都只列建议，你勾选之后才写进笔记。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:4px 0 10px 28px">让 AI 先判断画面里有几块内容（标题 / 正文 / 公式 / 图示）以及该按什么顺序读，再把每块单独放大识别，最后按顺序拼起来。多栏板书不会串行、小字更清楚、长板书不会被长度截断。代价是请求次数 = 区域数 + 1。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:0 0 10px 28px">工作台第 2 步还有三个并列按钮，随时可以手动再跑：<strong>重识别</strong>——换云端模型再读一遍；<strong>补全缺失</strong>——找出被讲台挡住、被照片裁掉的内容；<strong>检查错误</strong>——审校公式与文字，逐条给出「原 → 改」。补全和查错都只列建议，你勾选之后才写进笔记。</p>
             <label class="check"><input type="checkbox" id="optCloudBands" checked> 长板书切段精读（识别率更高）</label>
-            <p style="font-size:11px;color:var(--ink3);margin:4px 0 10px 28px">未启用分区识别时的备用方案：云端识别前自动倾斜校正、裁掉无关背景，长板书再切成 2–4 段分别识别后拼接。</p>
+            <p style="font-size:12px;color:var(--ink3);margin:4px 0 10px 28px">未启用分区识别时的备用方案：云端识别前自动倾斜校正、裁掉无关背景，长板书再切成 2–4 段分别识别后拼接。</p>
             <div class="cloud-fields" id="cloudFields">
-              <label class="flabel" style="display:block;font-size:11px;color:var(--ink3);margin:6px 0 4px">服务商（推荐智谱，永久免费）</label>
+              <label class="flabel" style="display:block;font-size:12px;color:var(--ink3);margin:6px 0 4px">服务商（推荐智谱，永久免费）</label>
               <select class="field" id="cloudProvider">
                 <option value="zhipu">智谱 GLM-4.6V-Flash（免费 · 推荐）</option>
                 <option value="siliconflow">硅基流动 Qwen2.5-VL（有免费额度）</option>
@@ -295,7 +311,7 @@
                 <a class="btn" id="cloudKeyLink" href="https://open.bigmodel.cn/usercenter/apikeys" target="_blank" rel="noopener">获取密钥 ↗</a>
                 <span class="cloud-status" id="cloudStatus">未配置</span>
               </div>
-              <p id="cloudTip" style="font-size:10px;color:var(--ink3);margin:6px 0 0;line-height:1.6">智谱：打开链接 → 注册 → API Keys → 复制粘贴到上方。GLM-4V-Flash 永久免费，日常课堂足够用。</p>
+              <p id="cloudTip" style="font-size:11px;color:var(--ink3);margin:6px 0 0;line-height:1.6">智谱：打开链接 → 注册 → API Keys → 复制粘贴到上方。GLM-4V-Flash 永久免费，日常课堂足够用。</p>
             </div>
           </div>
           <div class="setting-card">
@@ -310,7 +326,7 @@
             <button class="btn danger" id="clearBtn">清空所有数据</button>
           </div>
           <div class="setting-card about">
-            <h3>简记 SnapNote <span>v1.2</span></h3>
+            <h3>简记 SnapNote <span>v1.3</span></h3>
             <p>课堂板书批量转笔记 · Windows / Android · 离线可用</p>
           </div>
         </div>
@@ -494,10 +510,10 @@
 <script src="ppocr.js?v=1.2"></script>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="cloud-ocr.js?v=1.2"></script>
-<script src="i18n.js?v=1.2"></script>
+<script src="i18n.js?v=1.4"></script>
 <script src="circuit.js?v=1.2"></script>
 <script src="graph.js?v=1.2"></script>
 <script src="layout.js?v=1.2"></script>
-<script src="app.js?v=1.2"></script>
+<script src="app.js?v=1.4"></script>
 </body>
 </html>
