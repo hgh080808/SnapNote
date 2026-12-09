@@ -1377,9 +1377,11 @@ function renderPhotos() {
   if ($('batchName')) $('batchName').textContent = batch ? batch.name : '未选择文件夹';
   if ($('photoEmpty')) {
     $('photoEmpty').classList.toggle('hidden', list.length > 0);
-    $('photoEmpty').textContent = batch
-      ? '这个文件夹还没有照片。点「导入照片」或把图片拖进来。'
-      : '还没有照片。点「导入照片」把板书照片放进来。';
+    const peTitle = $('photoEmptyTitle'), peSub = $('photoEmptySub');
+    if (peTitle) peTitle.textContent = batch ? '这个文件夹还没有照片' : '这里还没有照片';
+    if (peSub) peSub.textContent = batch
+      ? '点上方绿色按钮，或把板书照片拖进虚线框'
+      : '点上方绿色按钮，把板书照片放进来';
   }
   if ($('photoGrid')) {
     $('photoGrid').innerHTML = list.map((p, i) => `
@@ -3440,7 +3442,7 @@ function showView(view) {
   state.view = view;
   document.querySelectorAll('.sb-nav .sb-item').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + view));
-  const c = $('crumb'); if (c) c.textContent = VIEW_TITLE[view];
+  const c = $('crumb'); if (c) { c.textContent = VIEW_TITLE[view]; c.classList.toggle('hidden', view === 'workbench'); }
   if (view === 'library') renderLibrary();
   if (view === 'workbench') updateWizard();
 }
@@ -3891,6 +3893,7 @@ function bindEvents() {
   $('expNewFolder').addEventListener('click', () => createFolder(true));
   $('expSaveBtn').addEventListener('click', doExport);
   $('expOpenLibBtn').addEventListener('click', () => showView('library'));
+  $('expBackBtn').addEventListener('click', () => goStep(2));
   $('expAgainBtn').addEventListener('click', () => {
     // 下一个批次：优先找还没转换的，其次是新建
     const next = state.batches.find(b => !b.noteId);
@@ -4595,7 +4598,7 @@ async function init() {
   }
 }
 // 调试入口：方便在控制台/自动化脚本里直接调用内部逻辑（不影响正常使用）
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 window.addEventListener('error', ev => {
   console.error('[脚本错误]', ev.message, (ev.filename || '') + ':' + ev.lineno);
 });
